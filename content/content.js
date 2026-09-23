@@ -4,6 +4,10 @@ let currentVideo = null;
 let currentPageUrl = window.location.href;
 let navigationTimer = null;
 
+let loopStart = null;
+let loopEnd = null;
+let loopEnabled = false;
+
 // ===============================
 // CONFIG
 // ===============================
@@ -65,6 +69,7 @@ function setupVideo(video, force = false) {
     video.addEventListener('pause', handlePause);
     video.addEventListener('loadedmetadata', handleMetadata);
     video.addEventListener('ended', handleEnded);
+    video.addEventListener('timeupdate', handleLoop);
 
     video.dataset.youtubePowerToolsSetup = 'true';
 
@@ -327,6 +332,90 @@ function previousFrame() {
 }
 
 // ===============================
+// A-B LOOP SYSTEM
+// ===============================
+
+function setLoopStart() {
+  if (!currentVideo) {
+    console.log('❌ No video detected');
+    return;
+  }
+
+  if (!Number.isFinite(currentVideo.duration)) {
+    console.log('⚠️ Video duration not available');
+    return;
+  }
+
+  loopStart = currentVideo.currentTime;
+
+  // If B already exists but is before A,
+  // clear B because the loop is invalid.
+  if (loopEnd !== null && loopEnd <= loopStart) {
+    loopEnd = null;
+    loopEnabled = false;
+
+    console.log('⚠️ Existing loop end was before start. B point cleared.');
+  }
+
+  console.log(`🔵 Loop A set: ${loopStart.toFixed(3)}s`);
+}
+
+function setLoopEnd() {
+  if (!currentVideo) {
+    console.log('❌ No video detected');
+    return;
+  }
+
+  if (!Number.isFinite(currentVideo.duration)) {
+    console.log('⚠️ Video duration not available');
+    return;
+  }
+
+  if (loopStart === null) {
+    console.log('⚠️ Set Loop A before setting Loop B');
+
+    return;
+  }
+
+  const currentTime = currentVideo.currentTime;
+
+  if (currentTime <= loopStart) {
+    console.log('⚠️ Loop B must be after Loop A');
+
+    return;
+  }
+
+  loopEnd = currentTime;
+  loopEnabled = true;
+
+  console.log(`🟢 Loop B set: ${loopEnd.toFixed(3)}s`);
+
+  console.log(
+    `🔁 A-B Loop enabled: ${loopStart.toFixed(3)}s → ${loopEnd.toFixed(3)}s`,
+  );
+}
+
+function clearLoop() {
+  loopStart = null;
+  loopEnd = null;
+  loopEnabled = false;
+
+  console.log('⏹️ A-B Loop cleared');
+}
+
+function handleLoop() {
+  if (!currentVideo || !loopEnabled || loopStart === null || loopEnd === null) {
+    return;
+  }
+
+  if (currentVideo.currentTime >= loopEnd) {
+    currentVideo.currentTime = loopStart;
+
+    console.log(`🔁 Loop restart: ${loopStart.toFixed(3)}s`);
+  }
+}
+
+// ===============================
 // INPUT DETECTION
 // ===============================
 
@@ -365,6 +454,46 @@ function handleKeyboard(event) {
 
   // Ignore key auto-repeat
   if (event.repeat) {
+    return;
+  }
+
+  // =========================
+  // A-B LOOP
+  // =========================
+
+  if (event.shiftKey && event.key.toLowerCase() === 'a') {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    console.log('🔵 Setting Loop A');
+
+    setLoopStart();
+
+    return;
+  }
+
+  if (event.shiftKey && event.key.toLowerCase() === 'b') {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    console.log('🟢 Setting Loop B');
+
+    setLoopEnd();
+
+    return;
+  }
+
+  if (event.shiftKey && event.key.toLowerCase() === 'c') {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    console.log('⏹️ Clearing A-B Loop');
+
+    clearLoop();
+
     return;
   }
 
@@ -454,6 +583,10 @@ window.youtubePowerTools = {
 
   nextFrame,
   previousFrame,
+
+  setLoopStart,
+  setLoopEnd,
+  clearLoop,
 };
 
 // ===============================
