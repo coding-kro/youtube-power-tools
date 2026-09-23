@@ -576,6 +576,8 @@ document.addEventListener('keydown', handleKeyboard, true);
 // ===============================
 
 window.youtubePowerTools = {
+  ...(window.youtubePowerTools || {}),
+
   setSpeed: setPlaybackSpeed,
   increaseSpeed,
   decreaseSpeed,

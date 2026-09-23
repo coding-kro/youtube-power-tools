@@ -11,7 +11,13 @@
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
-      "js": ["content/content.js"],
+      "css": ["content/controls.css", "content/video-tools.css"],
+      "js": [
+        "content/video-tools.js",
+        "content/video-tools-ui.js",
+        "content/controls.js",
+        "content/content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
