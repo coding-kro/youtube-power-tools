@@ -18,6 +18,7 @@
         "content/video-tools.js",
         "content/video-tools-ui.js",
         "content/controls.js",
+        "content/recommendation-cleaner.js",
         "content/shorts-cleaner.js",
         "content/content.js"
       ],

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>YouTube Power Tools</title>
@@ -11,26 +12,41 @@
 
   <body>
     <div class="container">
-      <h1>⚡ YouTube Power Tools</h1>
+      <div class="header">
+        <h1>⚡ YouTube Power Tools</h1>
 
-      <p class="status">Extension is ready</p>
+        <p class="status">Extension is ready</p>
+      </div>
+
+      <!-- SHORTS CLEANER -->
 
       <div class="setting">
         <div class="setting-info">
-          <span class="setting-icon">🧹</span>
+          <div class="setting-title">Shorts Cleaner</div>
 
-          <div>
-            <h2>Shorts Cleaner</h2>
-            <p id="shortsStatus">Loading...</p>
+          <div class="setting-description">
+            Hide Shorts from feeds and search
           </div>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="shortsToggle" />
-
-          <span class="slider"></span>
-        </label>
+        <button id="shortsToggle" class="toggle" type="button">ON</button>
       </div>
+
+      <!-- RECOMMENDATION CLEANER -->
+
+      <div class="setting">
+        <div class="setting-info">
+          <div class="setting-title">Recommendation Cleaner</div>
+
+          <div class="setting-description">Hide recommended videos</div>
+        </div>
+
+        <button id="recommendationToggle" class="toggle" type="button">
+          ON
+        </button>
+      </div>
+
+      <div id="message" class="message"></div>
     </div>
 
     <script src="popup.js"></script>

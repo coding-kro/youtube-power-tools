@@ -1,87 +1,124 @@
 console.log('⚡ YouTube Power Tools popup opened!');
 
+// STORAGE KEYS
+
 const SHORTS_STORAGE_KEY = 'shortsCleanerEnabled';
+
+const RECOMMENDATION_STORAGE_KEY = 'recommendationCleanerEnabled';
+
+// ELEMENTS
 
 const shortsToggle = document.getElementById('shortsToggle');
 
-const shortsStatus = document.getElementById('shortsStatus');
+const recommendationToggle = document.getElementById('recommendationToggle');
 
-// ============================================================
-// LOAD CURRENT SETTING
-// ============================================================
+const message = document.getElementById('message');
 
-async function loadShortsSetting() {
+// STATE
+
+let shortsEnabled = true;
+
+let recommendationEnabled = true;
+
+// LOAD SETTINGS
+
+async function loadSettings() {
   try {
-    const result = await chrome.storage.local.get(SHORTS_STORAGE_KEY);
+    const result = await chrome.storage.local.get([
+      SHORTS_STORAGE_KEY,
+      RECOMMENDATION_STORAGE_KEY,
+    ]);
 
     // Default = ON
-    const enabled = result[SHORTS_STORAGE_KEY] !== false;
+    shortsEnabled = result[SHORTS_STORAGE_KEY] !== false;
 
-    shortsToggle.checked = enabled;
+    recommendationEnabled = result[RECOMMENDATION_STORAGE_KEY] !== false;
 
-    updateStatus(enabled);
+    updateUI();
+
+    console.log('📦 Popup settings loaded:', {
+      shortsEnabled,
+      recommendationEnabled,
+    });
   } catch (error) {
-    console.error('❌ Failed to load Shorts setting:', error);
-
-    shortsStatus.textContent = 'Unable to load setting';
+    console.error('❌ Failed to load settings:', error);
   }
 }
 
-// ============================================================
-// UPDATE STATUS TEXT
-// ============================================================
+// UPDATE UI
 
-function updateStatus(enabled) {
-  shortsStatus.textContent = enabled
-    ? 'Shorts are hidden'
-    : 'Shorts are visible';
+function updateToggle(button, enabled) {
+  button.textContent = enabled ? 'ON' : 'OFF';
+
+  button.classList.toggle('on', enabled);
+
+  button.classList.toggle('off', !enabled);
 }
 
-// ============================================================
-// TOGGLE CHANGE
-// ============================================================
+function updateUI() {
+  updateToggle(shortsToggle, shortsEnabled);
 
-shortsToggle.addEventListener('change', async () => {
-  const enabled = shortsToggle.checked;
+  updateToggle(recommendationToggle, recommendationEnabled);
+}
 
-  updateStatus(enabled);
+// MESSAGE
+
+function showMessage(text) {
+  message.textContent = text;
+
+  clearTimeout(showMessage.timer);
+
+  showMessage.timer = setTimeout(() => {
+    message.textContent = '';
+  }, 1200);
+}
+
+// SHORTS TOGGLE
+
+shortsToggle.addEventListener('click', async () => {
+  shortsEnabled = !shortsEnabled;
 
   try {
     await chrome.storage.local.set({
-      [SHORTS_STORAGE_KEY]: enabled,
+      [SHORTS_STORAGE_KEY]: shortsEnabled,
     });
 
-    console.log(`🧹 Shorts Cleaner: ${enabled ? 'ON' : 'OFF'}`);
+    updateUI();
 
-    // ------------------------------------------------------
-    // Tell the active YouTube tab to update immediately
-    // ------------------------------------------------------
+    showMessage(`Shorts Cleaner ${shortsEnabled ? 'enabled' : 'disabled'}`);
 
-    const tabs = await chrome.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-
-    const activeTab = tabs[0];
-
-    if (activeTab?.id && activeTab.url?.includes('youtube.com')) {
-      try {
-        await chrome.tabs.sendMessage(activeTab.id, {
-          type: 'YPT_SHORTS_CLEANER_CHANGED',
-          enabled,
-        });
-      } catch (error) {
-        // Content script may not be ready.
-        console.log('ℹ️ Could not send update to YouTube tab');
-      }
-    }
+    console.log(`🧹 Shorts Cleaner ${shortsEnabled ? 'ON' : 'OFF'}`);
   } catch (error) {
-    console.error('❌ Failed to save Shorts setting:', error);
+    console.error('❌ Failed to update Shorts Cleaner:', error);
   }
 });
 
-// ============================================================
-// START
-// ============================================================
+// RECOMMENDATION TOGGLE
 
-loadShortsSetting();
+recommendationToggle.addEventListener('click', async () => {
+  recommendationEnabled = !recommendationEnabled;
+
+  try {
+    await chrome.storage.local.set({
+      [RECOMMENDATION_STORAGE_KEY]: recommendationEnabled,
+    });
+
+    updateUI();
+
+    showMessage(
+      `Recommendation Cleaner ${
+        recommendationEnabled ? 'enabled' : 'disabled'
+      }`,
+    );
+
+    console.log(
+      `🎯 Recommendation Cleaner ${recommendationEnabled ? 'ON' : 'OFF'}`,
+    );
+  } catch (error) {
+    console.error('❌ Failed to update Recommendation Cleaner:', error);
+  }
+});
+
+// START
+
+loadSettings();
