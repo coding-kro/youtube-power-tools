@@ -14,6 +14,7 @@
       "css": ["content/controls.css", "content/video-tools.css"],
       "js": [
         "content/screenshot.js",
+        "content/timestamp.js",
         "content/video-tools.js",
         "content/video-tools-ui.js",
         "content/controls.js",
