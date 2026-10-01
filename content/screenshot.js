@@ -59,15 +59,4 @@ window.youtubePowerTools = {
   captureScreenshot,
 };
 
-document.addEventListener(
-  'keydown',
-  (event) => {
-    if (event.key === 'F8') {
-      event.preventDefault();
-      captureScreenshot();
-    }
-  },
-  true,
-);
-
 console.log('📸 Screenshot engine ready!');

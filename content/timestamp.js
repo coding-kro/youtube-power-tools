@@ -101,24 +101,4 @@ window.youtubePowerTools = {
   copyTimestampUrl,
 };
 
-document.addEventListener(
-  'keydown',
-  async (event) => {
-    if (event.key === 'F7') {
-      event.preventDefault();
-
-      const timestamp = getCurrentTimestamp();
-      const formatted = getFormattedTimestamp();
-      const url = getYouTubeTimestampUrl();
-
-      console.log('⏱️ Timestamp:', timestamp);
-      console.log('🕐 Formatted:', formatted);
-      console.log('🔗 Timestamp URL:', url);
-
-      await copyTimestampUrl();
-    }
-  },
-  true,
-);
-
 console.log('⏱️ Timestamp engine ready!');

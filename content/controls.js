@@ -196,6 +196,40 @@ function createControlBar() {
   });
 
   // =============================
+  // SCREENSHOT & TIMESTAMP BUTTONS
+  // =============================
+
+  const screenshotButton = createButton(
+    '📸',
+    'Screenshot',
+    'ypt-screenshot-button',
+  );
+
+  screenshotButton.addEventListener('click', () => {
+    if (
+      window.youtubePowerTools &&
+      window.youtubePowerTools.captureScreenshot
+    ) {
+      window.youtubePowerTools.captureScreenshot();
+    }
+  });
+
+  const timestampButton = createButton(
+    '🔗',
+    'Copy timestamp link',
+    'ypt-timestamp-button',
+  );
+
+  timestampButton.addEventListener('click', async () => {
+    if (window.youtubePowerTools && window.youtubePowerTools.copyTimestampUrl) {
+      await window.youtubePowerTools.copyTimestampUrl();
+    }
+  });
+
+  const separator3 = document.createElement('div');
+  separator3.className = 'ypt-separator';
+
+  // =============================
   // VIDEO TOOLS TOGGLE
   // =============================
 
@@ -251,6 +285,11 @@ function createControlBar() {
 
     previousFrame,
     nextFrame,
+
+    separator3,
+
+    screenshotButton,
+    timestampButton,
 
     videoToolsToggle,
   );
