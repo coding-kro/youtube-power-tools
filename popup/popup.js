@@ -6,11 +6,15 @@ const SHORTS_STORAGE_KEY = 'shortsCleanerEnabled';
 
 const RECOMMENDATION_STORAGE_KEY = 'recommendationCleanerEnabled';
 
+const FOCUS_MODE_STORAGE_KEY = 'focusModeEnabled';
+
 // ELEMENTS
 
 const shortsToggle = document.getElementById('shortsToggle');
 
 const recommendationToggle = document.getElementById('recommendationToggle');
+
+const focusToggle = document.getElementById('focusToggle');
 
 const message = document.getElementById('message');
 
@@ -20,6 +24,8 @@ let shortsEnabled = true;
 
 let recommendationEnabled = true;
 
+let focusEnabled = false;
+
 // LOAD SETTINGS
 
 async function loadSettings() {
@@ -27,18 +33,21 @@ async function loadSettings() {
     const result = await chrome.storage.local.get([
       SHORTS_STORAGE_KEY,
       RECOMMENDATION_STORAGE_KEY,
+      FOCUS_MODE_STORAGE_KEY,
     ]);
 
-    // Default = ON
     shortsEnabled = result[SHORTS_STORAGE_KEY] !== false;
 
     recommendationEnabled = result[RECOMMENDATION_STORAGE_KEY] !== false;
+
+    focusEnabled = result[FOCUS_MODE_STORAGE_KEY] === true;
 
     updateUI();
 
     console.log('📦 Popup settings loaded:', {
       shortsEnabled,
       recommendationEnabled,
+      focusEnabled,
     });
   } catch (error) {
     console.error('❌ Failed to load settings:', error);
@@ -59,6 +68,8 @@ function updateUI() {
   updateToggle(shortsToggle, shortsEnabled);
 
   updateToggle(recommendationToggle, recommendationEnabled);
+
+  updateToggle(focusToggle, focusEnabled);
 }
 
 // MESSAGE
@@ -116,6 +127,26 @@ recommendationToggle.addEventListener('click', async () => {
     );
   } catch (error) {
     console.error('❌ Failed to update Recommendation Cleaner:', error);
+  }
+});
+
+// FOCUS MODE TOGGLE
+
+focusToggle.addEventListener('click', async () => {
+  focusEnabled = !focusEnabled;
+
+  try {
+    await chrome.storage.local.set({
+      [FOCUS_MODE_STORAGE_KEY]: focusEnabled,
+    });
+
+    updateUI();
+
+    showMessage(`Focus Mode ${focusEnabled ? 'enabled' : 'disabled'}`);
+
+    console.log(`🎯 Focus Mode ${focusEnabled ? 'ON' : 'OFF'}`);
+  } catch (error) {
+    console.error('❌ Failed to update Focus Mode:', error);
   }
 });
 

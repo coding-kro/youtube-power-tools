@@ -18,8 +18,9 @@
         "content/video-tools.js",
         "content/video-tools-ui.js",
         "content/controls.js",
-        "content/recommendation-cleaner.js",
         "content/shorts-cleaner.js",
+        "content/recommendation-cleaner.js",
+        "content/focus-mode.js",
         "content/content.js"
       ],
       "run_at": "document_idle"
