@@ -18,6 +18,12 @@
 
   const RESIZE_STEP = 80;
 
+  // How often we verify YouTube's current video.
+  const MONITOR_INTERVAL = 500;
+
+  // Small delay after YouTube SPA navigation.
+  const NAVIGATION_DELAY = 500;
+
   // STATE
 
   let miniWindow = null;
@@ -28,8 +34,19 @@
 
   let videoObserver = null;
   let navigationTimer = null;
+  let monitorInterval = null;
 
   let miniPlayerOpen = false;
+
+  let sourceVideoListenersAttached = false;
+
+  // Information used to detect a YouTube video change
+  // even when YouTube reuses the same <video> element.
+  let sourceVideoSignature = '';
+
+  let sourceVideoUrl = '';
+
+  let sourcePageUrl = '';
 
   // Style injected into the YouTube page
   // to hide the original player.
@@ -38,53 +55,123 @@
   // FIND YOUTUBE VIDEO
 
   function getYouTubeVideo() {
-    const video = document.querySelector(
+    const mainVideo = document.querySelector(
       '#movie_player video.html5-main-video',
     );
 
-    if (video) {
-      return video;
+    if (mainVideo) {
+      return mainVideo;
     }
 
-    return document.querySelector('video');
+    const videos = Array.from(document.querySelectorAll('video'));
+
+    return (
+      videos.find((video) => {
+        const rect = video.getBoundingClientRect();
+
+        return rect.width > 200 && rect.height > 100 && video.readyState >= 1;
+      }) ||
+      videos[0] ||
+      null
+    );
   }
 
   // GET VIDEO TITLE
 
   function getVideoTitle() {
-    const titleElement =
-      document.querySelector('h1.ytd-watch-metadata yt-formatted-string') ||
-      document.querySelector('h1.title');
+    const selectors = [
+      'h1.ytd-watch-metadata yt-formatted-string',
+      'h1.ytd-watch-metadata',
+      'ytd-watch-metadata h1',
+      'h1.title',
+      'meta[name="title"]',
+    ];
 
-    if (titleElement?.textContent?.trim()) {
-      return titleElement.textContent.trim();
+    for (const selector of selectors) {
+      const element = document.querySelector(selector);
+
+      if (!element) {
+        continue;
+      }
+
+      let text = '';
+
+      if (element.tagName === 'META') {
+        text = element.getAttribute('content') || '';
+      } else {
+        text = element.textContent || '';
+      }
+
+      text = text.trim();
+
+      if (text) {
+        return text;
+      }
     }
 
-    return (
-      document.title.replace(/\s*-\s*YouTube\s*$/i, '').trim() ||
-      'YouTube Video'
-    );
+    const pageTitle = document.title.replace(/\s*-\s*YouTube\s*$/i, '').trim();
+
+    return pageTitle || 'YouTube Video';
+  }
+
+  // GET CURRENT YOUTUBE VIDEO ID
+
+  function getCurrentVideoId() {
+    try {
+      const url = new URL(window.location.href);
+
+      if (url.pathname === '/watch') {
+        return url.searchParams.get('v') || '';
+      }
+
+      if (url.pathname.startsWith('/shorts/')) {
+        return url.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+      }
+
+      return '';
+    } catch {
+      return '';
+    }
+  }
+
+  // GET VIDEO SIGNATURE
+
+  function getVideoSignature(video) {
+    if (!video) {
+      return '';
+    }
+
+    const videoId = getCurrentVideoId();
+
+    const currentSrc =
+      video.currentSrc || video.src || video.getAttribute('src') || '';
+
+    const duration = Number.isFinite(video.duration)
+      ? Math.round(video.duration * 10) / 10
+      : 0;
+
+    const width = video.videoWidth || 0;
+    const height = video.videoHeight || 0;
+
+    return [videoId, currentSrc, duration, width, height].join('|');
   }
 
   // HIDE ORIGINAL YOUTUBE PLAYER
 
   function hideOriginalPlayer() {
-    if (sourcePlayerStyle) {
-      sourcePlayerStyle.remove();
-      sourcePlayerStyle = null;
+    if (!sourcePlayerStyle) {
+      sourcePlayerStyle = document.createElement('style');
+
+      sourcePlayerStyle.id = 'ypt-mini-source-style';
+
+      sourcePlayerStyle.textContent = `
+        #movie_player.ypt-mini-source-hidden {
+          visibility: hidden !important;
+        }
+      `;
+
+      document.head.appendChild(sourcePlayerStyle);
     }
-
-    sourcePlayerStyle = document.createElement('style');
-
-    sourcePlayerStyle.id = 'ypt-mini-source-style';
-
-    sourcePlayerStyle.textContent = `
-      #movie_player.ypt-mini-source-hidden {
-        visibility: hidden !important;
-      }
-    `;
-
-    document.head.appendChild(sourcePlayerStyle);
 
     const player = document.querySelector('#movie_player');
 
@@ -151,9 +238,9 @@
 
             <div
               id="ypt-floating-title"
-              title="YouTube Power Tools"
+              title="YouTube Video"
             >
-              YouTube Power Tools
+              YouTube Video
             </div>
 
             <div id="ypt-floating-actions">
@@ -304,14 +391,10 @@
       body {
         width: 100%;
         height: 100%;
-
         margin: 0;
         padding: 0;
-
         overflow: hidden;
-
         background: #000;
-
         font-family:
           Arial,
           Helvetica,
@@ -320,7 +403,6 @@
 
       body {
         display: flex;
-
         align-items: stretch;
         justify-content: stretch;
       }
@@ -333,30 +415,38 @@
         background: #000;
         overflow: hidden;
       }
-      
-      // FLOATING HEADER
-         
+
+      /* HEADER */
+
       #ypt-floating-header {
         flex-shrink: 0;
         height: 34px;
+
         display: flex;
         align-items: center;
         justify-content: space-between;
+
         gap: 8px;
+
         padding: 0 7px 0 10px;
+
         background: #151515;
         color: #fff;
+
         border-bottom: 1px solid #292929;
       }
 
       #ypt-floating-title {
         min-width: 0;
         flex: 1;
+
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
         font-size: 11px;
         font-weight: 600;
+
         color: #ddd;
       }
 
@@ -369,12 +459,17 @@
       #ypt-floating-actions button {
         width: 25px;
         height: 24px;
+
         border: 0;
         border-radius: 5px;
+
         background: #292929;
         color: #fff;
+
         cursor: pointer;
+
         font-size: 14px;
+
         display: flex;
         align-items: center;
         justify-content: center;
@@ -383,47 +478,62 @@
       #ypt-floating-actions button:hover {
         background: #3b3b3b;
       }
-      
-      //  VIDEO
+
+      /* VIDEO */
 
       #ypt-mini-video-wrapper {
         position: relative;
+
         flex: 1;
         min-height: 0;
+
         background: #000;
+
         overflow: hidden;
       }
 
       #ypt-mini-video {
         display: block;
+
         width: 100%;
         height: 100%;
+
         object-fit: contain;
+
         background: #000;
       }
 
       #ypt-mini-loading {
         position: absolute;
         inset: 0;
+
         display: flex;
         align-items: center;
         justify-content: center;
+
         color: #fff;
+
         font-size: 13px;
-        background:
-          rgba(0, 0, 0, 0.35);
+
+        background: rgba(0, 0, 0, 0.35);
+
         pointer-events: none;
       }
 
-      //  CONTROLS
+      /* CONTROLS */
 
       #ypt-mini-controls {
         flex-shrink: 0;
+
         height: 44px;
+
         display: flex;
         align-items: center;
+
         gap: 7px;
+
         padding: 6px 8px;
+
         background: #181818;
         color: #fff;
       }
@@ -431,16 +541,23 @@
       #ypt-mini-controls button {
         width: 32px;
         height: 30px;
+
         flex-shrink: 0;
+
         border: 0;
         border-radius: 6px;
+
         background: #292929;
         color: #fff;
+
         cursor: pointer;
+
         font-size: 13px;
+
         display: flex;
         align-items: center;
         justify-content: center;
+
         transition:
           background 0.15s ease,
           transform 0.1s ease;
@@ -457,6 +574,7 @@
       #ypt-mini-progress-container {
         flex: 1;
         min-width: 50px;
+
         display: flex;
         align-items: center;
       }
@@ -468,24 +586,33 @@
 
       #ypt-mini-time {
         min-width: 72px;
+
         color: #ddd;
+
         font-size: 11px;
+
         text-align: center;
+
         white-space: nowrap;
       }
 
-      
-      // TITLE
-        
+      /* TITLE */
+
       #ypt-mini-title {
         flex-shrink: 0;
+
         height: 30px;
+
         display: flex;
         align-items: center;
+
         padding: 0 10px;
+
         background: #101010;
         color: #ddd;
+
         font-size: 11px;
+
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -526,7 +653,7 @@
   // UPDATE PLAY BUTTON
 
   function updatePlayButton() {
-    if (!miniVideo || !miniWindow) {
+    if (!miniWindow || miniWindow.closed) {
       return;
     }
 
@@ -542,7 +669,7 @@
   // UPDATE MUTE BUTTON
 
   function updateMuteButton() {
-    if (!sourceVideo || !miniWindow) {
+    if (!sourceVideo || !miniWindow || miniWindow.closed) {
       return;
     }
 
@@ -558,7 +685,7 @@
   // UPDATE PROGRESS
 
   function updateProgress() {
-    if (!miniVideo || !miniWindow) {
+    if (!sourceVideo || !miniWindow || miniWindow.closed) {
       return;
     }
 
@@ -570,9 +697,9 @@
       return;
     }
 
-    const duration = sourceVideo?.duration;
+    const duration = sourceVideo.duration;
 
-    const current = sourceVideo?.currentTime || 0;
+    const current = sourceVideo.currentTime || 0;
 
     if (Number.isFinite(duration) && duration > 0) {
       progress.value = String((current / duration) * 100);
@@ -581,6 +708,38 @@
     }
 
     time.textContent = `${formatTime(current)} / ` + `${formatTime(duration)}`;
+  }
+
+  // UPDATE TITLE
+
+  function updateMiniPlayerTitle() {
+    if (!miniWindow || miniWindow.closed) {
+      return;
+    }
+
+    const title = getVideoTitle();
+
+    const titleElement = miniWindow.document.querySelector('#ypt-mini-title');
+
+    const floatingTitle = miniWindow.document.querySelector(
+      '#ypt-floating-title',
+    );
+
+    if (titleElement) {
+      titleElement.textContent = title;
+      titleElement.title = title;
+    }
+
+    if (floatingTitle) {
+      floatingTitle.textContent = title;
+      floatingTitle.title = title;
+    }
+
+    try {
+      miniWindow.document.title = `${title} - YouTube Power Tools`;
+    } catch {
+      // Ignore.
+    }
   }
 
   // STOP SOURCE STREAM
@@ -592,13 +751,113 @@
 
     try {
       sourceStream.getTracks().forEach((track) => {
-        track.stop();
+        try {
+          track.stop();
+        } catch {
+          // Ignore.
+        }
       });
     } catch {
       // Ignore.
     }
 
     sourceStream = null;
+  }
+
+  // DETACH SOURCE VIDEO LISTENERS
+
+  function detachSourceVideoListeners() {
+    if (!sourceVideo || !sourceVideoListenersAttached) {
+      return;
+    }
+
+    sourceVideo.removeEventListener('loadedmetadata', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('durationchange', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('emptied', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('loadstart', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('canplay', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('loadeddata', handleSourceVideoChanged);
+
+    sourceVideo.removeEventListener('play', handleSourceVideoPlayback);
+
+    sourceVideo.removeEventListener('pause', handleSourceVideoPlayback);
+
+    sourceVideo.removeEventListener('timeupdate', handleSourceVideoPlayback);
+
+    sourceVideo.removeEventListener('ratechange', handleSourceVideoPlayback);
+
+    sourceVideoListenersAttached = false;
+  }
+
+  // ATTACH SOURCE VIDEO LISTENERS
+
+  function attachSourceVideoListeners(video) {
+    if (!video) {
+      return;
+    }
+
+    detachSourceVideoListeners();
+
+    sourceVideo = video;
+
+    video.addEventListener('loadedmetadata', handleSourceVideoChanged);
+
+    video.addEventListener('durationchange', handleSourceVideoChanged);
+
+    video.addEventListener('emptied', handleSourceVideoChanged);
+
+    video.addEventListener('loadstart', handleSourceVideoChanged);
+
+    video.addEventListener('canplay', handleSourceVideoChanged);
+
+    video.addEventListener('loadeddata', handleSourceVideoChanged);
+
+    video.addEventListener('play', handleSourceVideoPlayback);
+
+    video.addEventListener('pause', handleSourceVideoPlayback);
+
+    video.addEventListener('timeupdate', handleSourceVideoPlayback);
+
+    video.addEventListener('ratechange', handleSourceVideoPlayback);
+
+    sourceVideoListenersAttached = true;
+  }
+
+  // SOURCE VIDEO CHANGED EVENT
+
+  function handleSourceVideoChanged() {
+    if (!miniPlayerOpen) {
+      return;
+    }
+
+    scheduleVideoCheck();
+  }
+
+  // SOURCE VIDEO PLAYBACK EVENT
+
+  function handleSourceVideoPlayback() {
+    if (!miniPlayerOpen) {
+      return;
+    }
+
+    updatePlayButton();
+
+    updateMuteButton();
+
+    updateProgress();
+
+    if (miniVideo && sourceVideo) {
+      try {
+        miniVideo.playbackRate = sourceVideo.playbackRate;
+      } catch {
+        // Ignore.
+      }
+    }
   }
 
   // CHANGE FLOATING WINDOW SIZE
@@ -635,81 +894,183 @@
     }
   }
 
+  // SHOW LOADING
+
+  function showLoading(message = 'Connecting...') {
+    if (!miniWindow || miniWindow.closed) {
+      return;
+    }
+
+    const loading = miniWindow.document.querySelector('#ypt-mini-loading');
+
+    if (!loading) {
+      return;
+    }
+
+    loading.textContent = message;
+    loading.style.display = 'flex';
+  }
+
+  // HIDE LOADING
+
+  function hideLoading() {
+    if (!miniWindow || miniWindow.closed) {
+      return;
+    }
+
+    const loading = miniWindow.document.querySelector('#ypt-mini-loading');
+
+    if (!loading) {
+      return;
+    }
+
+    loading.style.display = 'none';
+  }
+
   // CONNECT MINI VIDEO
 
-  function connectMiniVideo() {
+  function connectMiniVideo(video = null) {
     if (!miniWindow || miniWindow.closed) {
       return false;
     }
 
-    const video = getYouTubeVideo();
+    const nextVideo = video || getYouTubeVideo();
 
-    if (!video) {
+    if (!nextVideo) {
+      showLoading('Waiting for YouTube video...');
+      return false;
+    }
+
+    if (typeof nextVideo.captureStream !== 'function') {
+      showLoading('Mini Player unavailable for this video');
+
       return false;
     }
 
     try {
-      if (typeof video.captureStream !== 'function') {
-        throw new Error('captureStream() is not supported');
-      }
+      showLoading('Connecting...');
 
-      // Stop previous stream.
+      // Save the current playback state.
+      const wasPlaying = sourceVideo && !sourceVideo.paused;
+
+      const previousTime =
+        sourceVideo && Number.isFinite(sourceVideo.currentTime)
+          ? sourceVideo.currentTime
+          : 0;
+
+      const previousRate =
+        sourceVideo && Number.isFinite(sourceVideo.playbackRate)
+          ? sourceVideo.playbackRate
+          : 1;
+
+      // Remove listeners from previous video.
+      detachSourceVideoListeners();
+
+      // Stop old capture stream.
       stopSourceStream();
 
-      sourceVideo = video;
+      // Set new source video.
+      attachSourceVideoListeners(nextVideo);
 
-      sourceStream = video.captureStream();
+      // Capture the CURRENT video element again.
+      sourceStream = nextVideo.captureStream();
+
+      if (!sourceStream) {
+        throw new Error('Could not create capture stream');
+      }
 
       miniVideo = miniWindow.document.querySelector('#ypt-mini-video');
 
       if (!miniVideo) {
-        return false;
+        throw new Error('Mini video element not found');
       }
 
-      // The original YouTube video
-      // remains the audio source.
+      // Important:
+      // The YouTube source remains responsible
+      // for audio.
       miniVideo.muted = true;
 
+      // Clear the old stream first.
+      try {
+        miniVideo.pause();
+      } catch {
+        // Ignore.
+      }
+
+      miniVideo.srcObject = null;
+
+      // Attach fresh stream.
       miniVideo.srcObject = sourceStream;
 
-      const loading = miniWindow.document.querySelector('#ypt-mini-loading');
-
-      if (loading) {
-        loading.style.display = 'none';
+      // Reset media state.
+      try {
+        miniVideo.load();
+      } catch {
+        // Ignore.
       }
 
-      const title = miniWindow.document.querySelector('#ypt-mini-title');
-
-      if (title) {
-        title.textContent = getVideoTitle();
+      try {
+        miniVideo.playbackRate = nextVideo.playbackRate || previousRate || 1;
+      } catch {
+        // Ignore.
       }
 
-      const floatingTitle = miniWindow.document.querySelector(
-        '#ypt-floating-title',
-      );
+      // Update identification.
+      sourceVideoSignature = getVideoSignature(nextVideo);
 
-      if (floatingTitle) {
-        floatingTitle.textContent = 'YouTube Power Tools';
-      }
+      sourceVideoUrl = nextVideo.currentSrc || nextVideo.src || '';
 
-      // Hide the original YouTube player.
+      sourcePageUrl = window.location.href;
+
+      // Update title immediately.
+      updateMiniPlayerTitle();
+
+      // Keep source player hidden.
       hideOriginalPlayer();
 
+      // Attempt to preserve time only when
+      // the new video is actually the same video.
+      const newVideoId = getCurrentVideoId();
+
+      const previousVideoId =
+        sourcePageUrl === window.location.href ? newVideoId : '';
+
+      if (
+        previousVideoId &&
+        previousTime > 0 &&
+        Number.isFinite(nextVideo.duration) &&
+        nextVideo.duration > previousTime
+      ) {
+        // Do not force time on a completely
+        // different video.
+      }
+
+      // Sync current state.
       updateMuteButton();
 
-      syncMiniVideo();
+      updatePlayButton();
+
+      updateProgress();
+
+      hideLoading();
+
+      // Start the captured stream.
+      if (!nextVideo.paused || wasPlaying) {
+        nextVideo.play().catch(() => {});
+
+        miniVideo.play().catch(() => {});
+      }
+
+      console.log(
+        '[YPT Mini Player] Connected to video:',
+        getCurrentVideoId() || nextVideo.currentSrc || 'unknown',
+      );
 
       return true;
     } catch (error) {
-      console.error('[YPT Mini Player]', error);
+      console.error('[YPT Mini Player] Connect failed:', error);
 
-      const loading = miniWindow.document.querySelector('#ypt-mini-loading');
-
-      if (loading) {
-        loading.style.display = 'flex';
-
-        loading.textContent = 'Mini Player unavailable for this video';
-      }
+      showLoading('Unable to connect to this video');
 
       return false;
     }
@@ -718,16 +1079,20 @@
   // SYNC MINI VIDEO
 
   async function syncMiniVideo() {
-    if (!sourceVideo || !miniVideo) {
+    if (!sourceVideo || !miniVideo || !miniWindow || miniWindow.closed) {
       return;
     }
 
     try {
-      if (Math.abs(miniVideo.currentTime - sourceVideo.currentTime) > 0.5) {
+      if (
+        Number.isFinite(sourceVideo.currentTime) &&
+        Number.isFinite(miniVideo.currentTime) &&
+        Math.abs(miniVideo.currentTime - sourceVideo.currentTime) > 0.5
+      ) {
         miniVideo.currentTime = sourceVideo.currentTime;
       }
     } catch {
-      // Ignore live-stream timing errors.
+      // Ignore.
     }
 
     try {
@@ -736,7 +1101,7 @@
       // Ignore.
     }
 
-    // Keep captured Mini Player muted.
+    // Captured mini video stays muted.
     miniVideo.muted = true;
 
     updatePlayButton();
@@ -745,16 +1110,22 @@
 
     updateProgress();
 
+    updateMiniPlayerTitle();
+
     if (!sourceVideo.paused && miniVideo.paused) {
       try {
         await miniVideo.play();
-      } catch (error) {
-        console.warn('[YPT Mini Player] play failed:', error);
+      } catch {
+        // Autoplay restrictions can happen.
       }
     }
 
     if (sourceVideo.paused && !miniVideo.paused) {
-      miniVideo.pause();
+      try {
+        miniVideo.pause();
+      } catch {
+        // Ignore.
+      }
     }
   }
 
@@ -783,7 +1154,7 @@
 
     sourceVideo.muted = !sourceVideo.muted;
 
-    // Mini Player itself remains muted.
+    // Mini video remains muted.
     if (miniVideo) {
       miniVideo.muted = true;
     }
@@ -820,7 +1191,7 @@
   // SETUP MINI CONTROLS
 
   function setupMiniControls() {
-    if (!miniWindow || !miniVideo) {
+    if (!miniWindow || miniWindow.closed || !miniVideo) {
       return;
     }
 
@@ -866,7 +1237,22 @@
 
     miniVideo.addEventListener('timeupdate', updateProgress);
 
-    miniVideo.addEventListener('loadedmetadata', updateProgress);
+    miniVideo.addEventListener('loadedmetadata', () => {
+      hideLoading();
+      updateProgress();
+    });
+
+    miniVideo.addEventListener('loadeddata', hideLoading);
+
+    miniVideo.addEventListener('playing', hideLoading);
+
+    miniVideo.addEventListener('error', () => {
+      console.warn('[YPT Mini Player] Mini video stream error');
+
+      showLoading('Reconnecting video...');
+
+      scheduleVideoCheck();
+    });
 
     miniWindow.addEventListener('pagehide', handleMiniWindowClosed, {
       once: true,
@@ -878,7 +1264,7 @@
   async function openMiniPlayer() {
     if (!isMiniPlayerSupported()) {
       console.warn(
-        '[YPT Mini Player] ' + 'Document Picture-in-Picture is not supported.',
+        '[YPT Mini Player] Document Picture-in-Picture is not supported.',
       );
 
       return false;
@@ -897,24 +1283,20 @@
     }
 
     if (typeof video.captureStream !== 'function') {
-      console.error('[YPT Mini Player] ' + 'captureStream() unavailable.');
+      console.error('[YPT Mini Player] captureStream() unavailable.');
 
       return false;
     }
 
     try {
       /*
-       * IMPORTANT:
-       *
-       * requestWindow() should happen
-       * directly from a user interaction.
+       * requestWindow() must be triggered
+       * from a user interaction.
        */
 
       miniWindow = await window.documentPictureInPicture.requestWindow({
         width: DEFAULT_WIDTH,
-
         height: DEFAULT_HEIGHT,
-
         disallowReturnToOpener: true,
       });
 
@@ -924,11 +1306,9 @@
 
       miniVideo = ui.video;
 
-      sourceVideo = video;
-
       setupMiniControls();
 
-      const connected = connectMiniVideo();
+      const connected = connectMiniVideo(video);
 
       if (!connected) {
         closeMiniPlayer();
@@ -936,15 +1316,19 @@
         return false;
       }
 
+      updateMiniPlayerTitle();
+
       await syncMiniVideo();
 
-      console.log('[YPT Mini Player] ' + 'Mini + Floating Player opened');
+      console.log('[YPT Mini Player] Mini + Floating Player opened');
 
       return true;
     } catch (error) {
       console.error('[YPT Mini Player] Failed to open:', error);
 
       showOriginalPlayer();
+
+      detachSourceVideoListeners();
 
       stopSourceStream();
 
@@ -965,6 +1349,10 @@
   function closeMiniPlayer() {
     showOriginalPlayer();
 
+    detachSourceVideoListeners();
+
+    stopSourceStream();
+
     if (miniWindow && !miniWindow.closed) {
       try {
         miniWindow.close();
@@ -973,7 +1361,21 @@
       }
     }
 
-    handleMiniWindowClosed();
+    miniPlayerOpen = false;
+
+    miniVideo = null;
+
+    miniWindow = null;
+
+    sourceVideo = null;
+
+    sourceVideoSignature = '';
+
+    sourceVideoUrl = '';
+
+    sourcePageUrl = '';
+
+    console.log('[YPT Mini Player] Closed');
   }
 
   // HANDLE WINDOW CLOSED
@@ -983,6 +1385,8 @@
 
     showOriginalPlayer();
 
+    detachSourceVideoListeners();
+
     stopSourceStream();
 
     miniVideo = null;
@@ -990,6 +1394,12 @@
     miniWindow = null;
 
     sourceVideo = null;
+
+    sourceVideoSignature = '';
+
+    sourceVideoUrl = '';
+
+    sourcePageUrl = '';
   }
 
   // TOGGLE
@@ -1004,9 +1414,19 @@
     return openMiniPlayer();
   }
 
-  // VIDEO REPLACEMENT DETECTION
+  // SCHEDULE VIDEO CHECK
 
-  function monitorYouTubeVideo() {
+  function scheduleVideoCheck() {
+    clearTimeout(navigationTimer);
+
+    navigationTimer = setTimeout(() => {
+      checkForVideoChange();
+    }, NAVIGATION_DELAY);
+  }
+
+  // CHECK FOR VIDEO CHANGE
+
+  function checkForVideoChange() {
     if (!miniPlayerOpen) {
       return;
     }
@@ -1019,52 +1439,79 @@
 
     const currentVideo = getYouTubeVideo();
 
-    if (currentVideo && currentVideo !== sourceVideo) {
-      console.log('[YPT Mini Player] ' + 'YouTube video changed.');
+    if (!currentVideo) {
+      showLoading('Waiting for YouTube video...');
 
-      const connected = connectMiniVideo();
-
-      if (!connected) {
-        return;
-      }
+      return;
     }
 
-    // YouTube can rebuild the player
-    // during SPA navigation.
-    // Keep it hidden while Mini Player
-    // is active.
+    const currentSignature = getVideoSignature(currentVideo);
+
+    const currentPageUrl = window.location.href;
+
+    const currentVideoId = getCurrentVideoId();
+
+    const previousVideoId = sourcePageUrl
+      ? (() => {
+          try {
+            return new URL(sourcePageUrl).searchParams.get('v') || '';
+          } catch {
+            return '';
+          }
+        })()
+      : '';
+
+    const elementChanged = currentVideo !== sourceVideo;
+
+    const signatureChanged = currentSignature !== sourceVideoSignature;
+
+    const pageChanged = currentPageUrl !== sourcePageUrl;
+
+    const videoIdChanged = currentVideoId !== previousVideoId;
+
+    /*
+     * This is the important Day 16 fix.
+     *
+     * YouTube can reuse the same <video>
+     * element while changing the actual
+     * video source.
+     */
+    if (elementChanged || signatureChanged || pageChanged || videoIdChanged) {
+      console.log('[YPT Mini Player] Video change detected.', {
+        elementChanged,
+        signatureChanged,
+        pageChanged,
+        videoIdChanged,
+      });
+
+      connectMiniVideo(currentVideo);
+
+      updateMiniPlayerTitle();
+
+      return;
+    }
+
+    // Keep source player hidden.
     hideOriginalPlayer();
 
+    // Keep title updated.
+    updateMiniPlayerTitle();
+
+    // Keep playback synchronized.
     syncMiniVideo();
   }
 
-  // NAVIGATION
+  // MONITOR YOUTUBE VIDEO
 
-  function handleNavigation() {
-    clearTimeout(navigationTimer);
+  function monitorYouTubeVideo() {
+    if (!miniPlayerOpen) {
+      return;
+    }
 
-    navigationTimer = setTimeout(() => {
-      if (!miniPlayerOpen) {
-        return;
-      }
-
-      const video = getYouTubeVideo();
-
-      if (video && video !== sourceVideo) {
-        const connected = connectMiniVideo();
-
-        if (!connected) {
-          return;
-        }
-      }
-
-      hideOriginalPlayer();
-
-      syncMiniVideo();
-    }, 800);
+    checkForVideoChange();
   }
 
-  // OBSERVE YOUTUBE
+  // OBSERVE YOUTUBE DOM
 
   function setupObserver() {
     if (videoObserver) {
@@ -1072,13 +1519,20 @@
     }
 
     videoObserver = new MutationObserver(() => {
-      handleNavigation();
+      if (!miniPlayerOpen) {
+        return;
+      }
+
+      scheduleVideoCheck();
+
+      updateMiniPlayerTitle();
     });
 
     if (document.documentElement) {
       videoObserver.observe(document.documentElement, {
         childList: true,
         subtree: true,
+        characterData: true,
       });
     }
   }
@@ -1109,6 +1563,26 @@
     window.addEventListener('popstate', handleNavigation);
 
     window.addEventListener('yt-navigate-finish', handleNavigation);
+
+    window.addEventListener('yt-page-data-updated', handleNavigation);
+
+    window.addEventListener('yt-player-updated', handleNavigation);
+  }
+
+  // NAVIGATION
+
+  function handleNavigation() {
+    clearTimeout(navigationTimer);
+
+    navigationTimer = setTimeout(() => {
+      if (!miniPlayerOpen) {
+        return;
+      }
+
+      checkForVideoChange();
+
+      updateMiniPlayerTitle();
+    }, NAVIGATION_DELAY);
   }
 
   // MESSAGE SUPPORT
@@ -1156,7 +1630,7 @@
 
     setupNavigationHooks();
 
-    setInterval(monitorYouTubeVideo, 1000);
+    monitorInterval = setInterval(monitorYouTubeVideo, MONITOR_INTERVAL);
 
     console.log('YouTube Power Tools Mini + Floating Player ready');
   }
