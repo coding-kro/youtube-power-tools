@@ -29,6 +29,7 @@
         "content/ui-controls.js",
         "content/focus-mode.js",
         "content/mini-player.js",
+        "content/smart-resume.js",
         "content/content.js"
       ],
 
