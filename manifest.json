@@ -3,15 +3,21 @@
   "name": "YouTube Power Tools",
   "version": "1.0.0",
   "description": "Powerful controls and productivity tools for YouTube.",
-  "permissions": ["storage"],
+
+  "permissions": ["storage", "tabs"],
+
   "host_permissions": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+
   "background": {
     "service_worker": "background/service-worker.js"
   },
+
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+
       "css": ["content/controls.css", "content/video-tools.css"],
+
       "js": [
         "content/screenshot.js",
         "content/timestamp.js",
@@ -22,11 +28,14 @@
         "content/recommendation-cleaner.js",
         "content/ui-controls.js",
         "content/focus-mode.js",
+        "content/mini-player.js",
         "content/content.js"
       ],
+
       "run_at": "document_idle"
     }
   ],
+
   "action": {
     "default_title": "YouTube Power Tools",
     "default_popup": "popup/popup.html"

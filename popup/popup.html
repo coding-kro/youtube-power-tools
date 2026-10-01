@@ -11,109 +11,154 @@
   </head>
 
   <body>
-    <div class="container">
+    <div class="popup-container">
+      <!-- HEADER -->
       <div class="header">
-        <h1>⚡ YouTube Power Tools</h1>
+        <div class="logo">⚡</div>
 
-        <p class="status">Extension is ready</p>
+        <div>
+          <h1>YouTube Power Tools</h1>
+          <p>Extension is ready</p>
+        </div>
       </div>
 
       <!-- SHORTS CLEANER -->
-      <div class="setting">
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Shorts Cleaner</div>
+          <strong>Shorts Cleaner</strong>
 
-          <div class="setting-description">
-            Hide Shorts from feeds and search
-          </div>
+          <span> Hide Shorts from YouTube feeds </span>
         </div>
 
-        <button id="shortsToggle" class="toggle" type="button">ON</button>
+        <label class="switch">
+          <input type="checkbox" id="shortsToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
       <!-- RECOMMENDATION CLEANER -->
-      <div class="setting">
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Recommendation Cleaner</div>
+          <strong> Recommendation Cleaner </strong>
 
-          <div class="setting-description">Hide recommended videos</div>
+          <span> Hide recommendations on watch pages </span>
         </div>
 
-        <button id="recommendationToggle" class="toggle" type="button">
-          ON
-        </button>
+        <label class="switch">
+          <input type="checkbox" id="recommendationToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <!-- UI CONTROLS -->
-
-      <div class="setting">
+      <!-- COMMENTS -->
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Hide Comments</div>
+          <strong>Hide Comments</strong>
 
-          <div class="setting-description">
-            Hide the YouTube comments section
-          </div>
+          <span> Hide the comments section </span>
         </div>
 
-        <button id="commentsToggle" class="toggle" type="button">OFF</button>
+        <label class="switch">
+          <input type="checkbox" id="commentsToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <div class="setting">
+      <!-- DESCRIPTION -->
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Hide Description</div>
+          <strong>Hide Description</strong>
 
-          <div class="setting-description">Hide the video description</div>
+          <span> Hide video description </span>
         </div>
 
-        <button id="descriptionToggle" class="toggle" type="button">OFF</button>
+        <label class="switch">
+          <input type="checkbox" id="descriptionToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <div class="setting">
+      <!-- TRANSCRIPT -->
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Hide Transcript</div>
+          <strong>Hide Transcript</strong>
 
-          <div class="setting-description">Hide transcript panels</div>
+          <span> Hide transcript section </span>
         </div>
 
-        <button id="transcriptToggle" class="toggle" type="button">OFF</button>
+        <label class="switch">
+          <input type="checkbox" id="transcriptToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <div class="setting">
+      <!-- LIVE CHAT -->
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Hide Live Chat</div>
+          <strong>Hide Live Chat</strong>
 
-          <div class="setting-description">Hide live chat on live videos</div>
+          <span> Hide live chat on live videos </span>
         </div>
 
-        <button id="liveChatToggle" class="toggle" type="button">OFF</button>
+        <label class="switch">
+          <input type="checkbox" id="liveChatToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <div class="setting">
+      <!-- VIDEO DETAILS -->
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Hide Video Details</div>
+          <strong>Hide Video Details</strong>
 
-          <div class="setting-description">Hide video title and metadata</div>
+          <span> Hide video information </span>
         </div>
 
-        <button id="videoDetailsToggle" class="toggle" type="button">
-          OFF
+        <label class="switch">
+          <input type="checkbox" id="videoDetailsToggle" />
+
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- MINI PLAYER -->
+      <div class="action-section">
+        <button type="button" id="miniPlayerButton" class="action-button">
+          <span class="action-icon">▣</span>
+
+          <span class="action-text">
+            <strong>Mini Player</strong>
+
+            <small> Open floating video player </small>
+          </span>
+
+          <span class="action-arrow"> → </span>
         </button>
       </div>
 
       <!-- FOCUS MODE -->
-      <div class="setting">
+      <div class="setting-row">
         <div class="setting-info">
-          <div class="setting-title">Focus Mode</div>
+          <strong>Focus Mode</strong>
 
-          <div class="setting-description">
-            Remove distractions and focus on the video
-          </div>
+          <span> Remove distractions while watching </span>
         </div>
 
-        <button id="focusToggle" class="toggle" type="button">OFF</button>
+        <label class="switch">
+          <input type="checkbox" id="focusToggle" />
+
+          <span class="slider"></span>
+        </label>
       </div>
 
-      <div id="message" class="message"></div>
+      <!-- MESSAGE -->
+      <div id="message" class="message" aria-live="polite"></div>
     </div>
 
     <script src="popup.js"></script>
