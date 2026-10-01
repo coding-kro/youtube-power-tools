@@ -20,6 +20,7 @@
         "content/controls.js",
         "content/shorts-cleaner.js",
         "content/recommendation-cleaner.js",
+        "content/ui-controls.js",
         "content/focus-mode.js",
         "content/content.js"
       ],
