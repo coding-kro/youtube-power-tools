@@ -3,14 +3,15 @@ console.log('🎛️ YouTube Power Tools controls loaded!');
 let yptControls = null;
 let yptCurrentPlayer = null;
 let yptBookmarkPanel = null;
+let yptQueuePanel = null;
 
-// FIND YOUTUBE PLAYER
+//  PLAYER
 
 function findYouTubePlayer() {
   return document.querySelector('.html5-video-player');
 }
 
-// CREATE CONTROL BUTTON
+//  BUTTON
 
 function createButton(text, tooltip, className = '') {
   const button = document.createElement('button');
@@ -23,24 +24,37 @@ function createButton(text, tooltip, className = '') {
   return button;
 }
 
-// CREATE CONTROL BAR
+//  CONTROL BAR
 
 function createControlBar() {
-  if (yptControls) {
-    return yptControls;
-  }
-
   const player = findYouTubePlayer();
 
   if (!player) {
     return null;
   }
 
-  // Prevent duplicate UI
+  /*
+   * Reuse our current control bar only when
+   * it is still actually connected to the player.
+   */
+  if (yptControls && yptControls.isConnected && player.contains(yptControls)) {
+    return yptControls;
+  }
+
+  yptControls = null;
+
+  /*
+   * YouTube may have recreated the player but
+   * our old bar may already exist inside it.
+   */
   const existing = player.querySelector('.ypt-control-bar');
 
   if (existing) {
     yptControls = existing;
+    yptCurrentPlayer = player;
+
+    updateSpeedDisplay();
+
     return existing;
   }
 
@@ -48,18 +62,19 @@ function createControlBar() {
 
   bar.className = 'ypt-control-bar';
 
-  // SPEED DOWN
+  //  SPEED
 
   const speedDown = createButton('−', 'Decrease speed');
 
   speedDown.addEventListener('click', () => {
-    if (window.youtubePowerTools?.decreaseSpeed) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.decreaseSpeed === 'function'
+    ) {
       window.youtubePowerTools.decreaseSpeed();
       updateSpeedDisplay();
     }
   });
-
-  // SPEED DISPLAY
 
   const speedDisplay = document.createElement('span');
 
@@ -67,62 +82,67 @@ function createControlBar() {
   speedDisplay.textContent = '1x';
   speedDisplay.dataset.tooltip = 'Current playback speed';
 
-  // SPEED UP
-
   const speedUp = createButton('+', 'Increase speed');
 
   speedUp.addEventListener('click', () => {
-    if (window.youtubePowerTools?.increaseSpeed) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.increaseSpeed === 'function'
+    ) {
       window.youtubePowerTools.increaseSpeed();
       updateSpeedDisplay();
     }
   });
 
-  // RESET SPEED
-
   const speedReset = createButton('1×', 'Reset speed');
 
   speedReset.addEventListener('click', () => {
-    if (window.youtubePowerTools?.resetSpeed) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.resetSpeed === 'function'
+    ) {
       window.youtubePowerTools.resetSpeed();
       updateSpeedDisplay();
     }
   });
 
-  // SEPARATOR
+  //  LOOP
 
   const separator1 = document.createElement('span');
 
   separator1.className = 'ypt-separator';
 
-  // LOOP A
-
   const loopA = createButton('A', 'Set loop start', 'ypt-loop-button');
 
   loopA.addEventListener('click', () => {
-    if (window.youtubePowerTools?.setLoopStart) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.setLoopStart === 'function'
+    ) {
       window.youtubePowerTools.setLoopStart();
       loopA.classList.add('a-set');
     }
   });
 
-  // LOOP B
-
   const loopB = createButton('B', 'Set loop end', 'ypt-loop-button');
 
   loopB.addEventListener('click', () => {
-    if (window.youtubePowerTools?.setLoopEnd) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.setLoopEnd === 'function'
+    ) {
       window.youtubePowerTools.setLoopEnd();
       loopB.classList.add('b-set');
     }
   });
 
-  // CLEAR LOOP
-
   const loopClear = createButton('×', 'Clear loop', 'ypt-loop-button');
 
   loopClear.addEventListener('click', () => {
-    if (window.youtubePowerTools?.clearLoop) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.clearLoop === 'function'
+    ) {
       window.youtubePowerTools.clearLoop();
 
       loopA.classList.remove('a-set');
@@ -130,39 +150,39 @@ function createControlBar() {
     }
   });
 
-  // SEPARATOR
+  //  FRAME CONTROLS
 
   const separator2 = document.createElement('span');
 
   separator2.className = 'ypt-separator';
 
-  // PREVIOUS FRAME
-
   const previousFrame = createButton('‹', 'Previous frame');
 
   previousFrame.addEventListener('click', () => {
-    if (window.youtubePowerTools?.previousFrame) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.previousFrame === 'function'
+    ) {
       window.youtubePowerTools.previousFrame();
     }
   });
 
-  // NEXT FRAME
-
   const nextFrame = createButton('›', 'Next frame');
 
   nextFrame.addEventListener('click', () => {
-    if (window.youtubePowerTools?.nextFrame) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.nextFrame === 'function'
+    ) {
       window.youtubePowerTools.nextFrame();
     }
   });
 
-  // SEPARATOR
+  //  SCREENSHOT
 
   const separator3 = document.createElement('span');
 
   separator3.className = 'ypt-separator';
-
-  // SCREENSHOT
 
   const screenshotButton = createButton(
     '📸',
@@ -171,12 +191,15 @@ function createControlBar() {
   );
 
   screenshotButton.addEventListener('click', () => {
-    if (window.youtubePowerTools?.captureScreenshot) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.captureScreenshot === 'function'
+    ) {
       window.youtubePowerTools.captureScreenshot();
     }
   });
 
-  // TIMESTAMP
+  //  TIMESTAMP
 
   const timestampButton = createButton(
     '🔗',
@@ -185,12 +208,15 @@ function createControlBar() {
   );
 
   timestampButton.addEventListener('click', async () => {
-    if (window.youtubePowerTools?.copyTimestampUrl) {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.copyTimestampUrl === 'function'
+    ) {
       await window.youtubePowerTools.copyTimestampUrl();
     }
   });
 
-  // VIDEO TOOLS
+  //  VIDEO TOOLS
 
   const videoToolsToggle = createButton(
     '🎨',
@@ -211,6 +237,7 @@ function createControlBar() {
 
     if (!panel) {
       console.log('⚠️ Unable to create video tools panel');
+
       return;
     }
 
@@ -221,15 +248,23 @@ function createControlBar() {
     console.log(isHidden ? '🎨 Video tools opened' : '🎨 Video tools closed');
   });
 
-  // BOOKMARK BUTTON
+  //  BOOKMARK
 
   const bookmarkButton = createButton('🔖', 'Bookmarks', 'ypt-bookmark-button');
 
-  bookmarkButton.addEventListener('click', async () => {
-    await toggleBookmarkPanel();
+  bookmarkButton.addEventListener('click', () => {
+    toggleBookmarkPanel();
   });
 
-  // APPEND CONTROLS
+  //  QUEUE
+
+  const queueButton = createButton('📋', 'Queue', 'ypt-queue-button');
+
+  queueButton.addEventListener('click', () => {
+    toggleQueuePanel();
+  });
+
+  //  APPEND CONTROLS
 
   bar.append(
     speedDown,
@@ -254,6 +289,7 @@ function createControlBar() {
     timestampButton,
     videoToolsToggle,
     bookmarkButton,
+    queueButton,
   );
 
   player.appendChild(bar);
@@ -268,10 +304,10 @@ function createControlBar() {
   return bar;
 }
 
-// UPDATE SPEED DISPLAY
+//  SPEED DISPLAY
 
 function updateSpeedDisplay() {
-  if (!yptControls) {
+  if (!yptControls || !yptControls.isConnected) {
     return;
   }
 
@@ -290,24 +326,11 @@ function updateSpeedDisplay() {
   display.textContent = `${video.playbackRate}x`;
 }
 
-// BOOKMARK PANEL
+//  BOOKMARK PANEL
 
 function createBookmarkPanel() {
-  if (yptBookmarkPanel) {
+  if (yptBookmarkPanel && yptBookmarkPanel.isConnected) {
     return yptBookmarkPanel;
-  }
-
-  const player = findYouTubePlayer();
-
-  if (!player) {
-    return null;
-  }
-
-  const existing = player.querySelector('.ypt-bookmark-panel');
-
-  if (existing) {
-    yptBookmarkPanel = existing;
-    return existing;
   }
 
   const panel = document.createElement('div');
@@ -323,7 +346,7 @@ function createBookmarkPanel() {
       <button
         type="button"
         class="ypt-bookmark-close"
-        title="Close bookmarks"
+        aria-label="Close bookmarks"
       >
         ×
       </button>
@@ -338,115 +361,57 @@ function createBookmarkPanel() {
       </button>
     </div>
 
-    <div class="ypt-bookmark-list">
-      <div class="ypt-bookmark-empty">
-        No bookmarks yet.
-      </div>
-    </div>
+    <div class="ypt-bookmark-list"></div>
   `;
 
-  player.appendChild(panel);
-
-  yptBookmarkPanel = panel;
-
-  const closeButton = panel.querySelector('.ypt-bookmark-close');
-
-  closeButton.addEventListener('click', () => {
+  panel.querySelector('.ypt-bookmark-close').addEventListener('click', () => {
     panel.style.display = 'none';
   });
 
-  const addButton = panel.querySelector('.ypt-add-bookmark-main');
+  panel
+    .querySelector('.ypt-add-bookmark-main')
+    .addEventListener('click', async () => {
+      await addCurrentBookmark();
+    });
 
-  addButton.addEventListener('click', async () => {
-    await addCurrentBookmark();
-  });
+  document.body.appendChild(panel);
+
+  yptBookmarkPanel = panel;
 
   return panel;
 }
 
-// TOGGLE BOOKMARK PANEL
-
 async function toggleBookmarkPanel() {
   const panel = createBookmarkPanel();
 
-  if (!panel) {
-    console.log('⚠️ Unable to create bookmark panel');
-    return;
-  }
-
   const isHidden = getComputedStyle(panel).display === 'none';
 
+  panel.style.display = isHidden ? 'flex' : 'none';
+
   if (isHidden) {
-    panel.style.display = 'flex';
-
     await renderBookmarks();
-
-    console.log('🔖 Bookmarks opened');
-  } else {
-    panel.style.display = 'none';
-
-    console.log('🔖 Bookmarks closed');
   }
 }
-
-// ADD CURRENT BOOKMARK
 
 async function addCurrentBookmark() {
-  if (!window.youtubePowerTools?.addBookmark) {
-    console.warn('[YPT Bookmarks] Bookmark API not available yet.');
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.addBookmark !== 'function'
+  ) {
+    console.log('⚠️ Bookmark API unavailable');
 
     return;
   }
 
-  const video = document.querySelector('video');
+  const result = await window.youtubePowerTools.addBookmark();
 
-  if (!video) {
-    console.warn('[YPT Bookmarks] No video detected.');
-
-    return;
-  }
-
-  const videoId = window.youtubePowerTools.getCurrentVideoId?.();
-
-  if (!videoId) {
-    console.warn('[YPT Bookmarks] No video ID detected.');
-
-    return;
-  }
-
-  const currentTime = video.currentTime || 0;
-
-  // Prevent duplicate bookmark at almost same timestamp
-  const existingBookmarks =
-    (await window.youtubePowerTools.getCurrentVideoBookmarks?.()) || [];
-
-  const duplicate = existingBookmarks.some(
-    (bookmark) => Math.abs(bookmark.time - currentTime) <= 2,
-  );
-
-  if (duplicate) {
-    console.log('🔖 Bookmark already exists near this timestamp.');
-
-    await renderBookmarks();
-
-    return;
-  }
-
-  const bookmark = await window.youtubePowerTools.addBookmark({
-    time: currentTime,
-  });
-
-  if (bookmark) {
-    console.log('🔖 Bookmark created:', bookmark);
-
+  if (result) {
     await renderBookmarks();
   }
 }
 
-// RENDER BOOKMARKS
-
 async function renderBookmarks() {
-  if (!yptBookmarkPanel) {
+  if (!yptBookmarkPanel || !yptBookmarkPanel.isConnected) {
     return;
   }
 
@@ -456,12 +421,12 @@ async function renderBookmarks() {
     return;
   }
 
-  if (!window.youtubePowerTools?.getAllBookmarks) {
-    list.innerHTML = `
-      <div class="ypt-bookmark-empty">
-        Bookmark system loading...
-      </div>
-    `;
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.getAllBookmarks !== 'function'
+  ) {
+    list.innerHTML =
+      '<div class="ypt-bookmark-empty">Bookmark API unavailable.</div>';
 
     return;
   }
@@ -471,17 +436,7 @@ async function renderBookmarks() {
   if (!bookmarks.length) {
     list.innerHTML = `
       <div class="ypt-bookmark-empty">
-        <div class="ypt-bookmark-empty-icon">
-          🔖
-        </div>
-
-        <div>
-          No bookmarks yet
-        </div>
-
-        <small>
-          Save a timestamp while watching a video.
-        </small>
+        No bookmarks yet.
       </div>
     `;
 
@@ -491,43 +446,27 @@ async function renderBookmarks() {
   list.innerHTML = '';
 
   bookmarks.forEach((bookmark) => {
-    const item = createBookmarkItem(bookmark);
-
-    list.appendChild(item);
+    list.appendChild(createBookmarkItem(bookmark));
   });
 }
-
-// CREATE BOOKMARK ITEM
 
 function createBookmarkItem(bookmark) {
   const item = document.createElement('div');
 
   item.className = 'ypt-bookmark-item';
 
-  const title = bookmark.title || 'YouTube Video';
-
-  const time = window.youtubePowerTools?.formatBookmarkTime
-    ? window.youtubePowerTools.formatBookmarkTime(bookmark.time)
-    : formatLocalTime(bookmark.time);
-
   item.innerHTML = `
     <div class="ypt-bookmark-item-info">
-
-      <div
-        class="ypt-bookmark-item-title"
-        title="${escapeHtml(title)}"
-      >
-        ${escapeHtml(title)}
+      <div class="ypt-bookmark-item-title">
+        ${escapeHtml(bookmark.title)}
       </div>
 
       <div class="ypt-bookmark-item-time">
-        ⏱ ${time}
+        ${formatLocalTime(bookmark.time)}
       </div>
-
     </div>
 
     <div class="ypt-bookmark-item-actions">
-
       <button
         type="button"
         class="ypt-bookmark-jump"
@@ -543,102 +482,349 @@ function createBookmarkItem(bookmark) {
       >
         🗑
       </button>
-
     </div>
   `;
 
-  const jumpButton = item.querySelector('.ypt-bookmark-jump');
-
-  const deleteButton = item.querySelector('.ypt-bookmark-delete');
-
-  jumpButton.addEventListener('click', () => {
+  item.querySelector('.ypt-bookmark-jump').addEventListener('click', () => {
     jumpToBookmark(bookmark);
   });
 
-  deleteButton.addEventListener('click', async () => {
-    await deleteBookmark(bookmark.id);
-  });
+  item
+    .querySelector('.ypt-bookmark-delete')
+    .addEventListener('click', async () => {
+      await deleteBookmark(bookmark.id);
+    });
 
   return item;
 }
 
-// JUMP TO BOOKMARK
-
 function jumpToBookmark(bookmark) {
   const currentVideoId = window.youtubePowerTools?.getCurrentVideoId?.();
 
-  const video = document.querySelector('video');
+  if (currentVideoId === bookmark.videoId) {
+    const video = document.querySelector('video');
 
-  // Same video
-  if (currentVideoId && currentVideoId === bookmark.videoId && video) {
-    video.currentTime = bookmark.time;
+    if (video) {
+      video.currentTime = bookmark.time;
 
-    video.play().catch(() => {});
-
-    console.log(`🔖 Jumped to ${formatLocalTime(bookmark.time)}`);
+      video.play().catch(() => {});
+    }
 
     return;
   }
 
-  // Different video
-  const targetUrl = `https://www.youtube.com/watch?v=${bookmark.videoId}&t=${Math.floor(
+  window.location.href = `https://www.youtube.com/watch?v=${bookmark.videoId}&t=${Math.floor(
     bookmark.time,
   )}s`;
-
-  window.location.href = targetUrl;
 }
 
-// DELETE BOOKMARK
-
 async function deleteBookmark(bookmarkId) {
-  if (!window.youtubePowerTools?.removeBookmark) {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.removeBookmark !== 'function'
+  ) {
     return;
   }
 
   await window.youtubePowerTools.removeBookmark(bookmarkId);
 
-  console.log('🗑 Bookmark deleted:', bookmarkId);
-
   await renderBookmarks();
 }
 
-// ESCAPE HTML
-
 function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
+  const div = document.createElement('div');
 
-// LOCAL TIME FORMAT FALLBACK
+  div.textContent = value || '';
+
+  return div.innerHTML;
+}
 
 function formatLocalTime(seconds) {
-  if (!Number.isFinite(seconds)) {
-    return '0:00';
-  }
+  const totalSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
 
-  seconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60);
 
-  const hours = Math.floor(seconds / 3600);
+  const remainingSeconds = totalSeconds % 60;
 
-  const minutes = Math.floor((seconds % 3600) / 60);
-
-  const secs = seconds % 60;
-
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(
-      2,
-      '0',
-    )}:${String(secs).padStart(2, '0')}`;
-  }
-
-  return `${minutes}:${String(secs).padStart(2, '0')}`;
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
 }
 
-// DETECT PLAYER CHANGES
+//  QUEUE PANEL
+
+function createQueuePanel() {
+  if (yptQueuePanel && yptQueuePanel.isConnected) {
+    return yptQueuePanel;
+  }
+
+  const panel = document.createElement('div');
+
+  panel.className = 'ypt-queue-panel';
+
+  panel.innerHTML = `
+    <div class="ypt-queue-header">
+      <div class="ypt-queue-title">
+        📋 Queue
+      </div>
+
+      <button
+        type="button"
+        class="ypt-queue-close"
+        aria-label="Close queue"
+      >
+        ×
+      </button>
+    </div>
+
+    <div class="ypt-queue-actions">
+      <button
+        type="button"
+        class="ypt-add-queue-main"
+      >
+        ➕ Add Current Video
+      </button>
+
+      <button
+        type="button"
+        class="ypt-clear-queue"
+      >
+        Clear Queue
+      </button>
+    </div>
+
+    <div class="ypt-queue-list"></div>
+  `;
+
+  panel.querySelector('.ypt-queue-close').addEventListener('click', () => {
+    panel.style.display = 'none';
+  });
+
+  panel
+    .querySelector('.ypt-add-queue-main')
+    .addEventListener('click', async () => {
+      await addCurrentQueueVideo();
+    });
+
+  panel
+    .querySelector('.ypt-clear-queue')
+    .addEventListener('click', async () => {
+      await clearCurrentQueue();
+    });
+
+  document.body.appendChild(panel);
+
+  yptQueuePanel = panel;
+
+  return panel;
+}
+
+async function toggleQueuePanel() {
+  const panel = createQueuePanel();
+
+  const isHidden = getComputedStyle(panel).display === 'none';
+
+  panel.style.display = isHidden ? 'flex' : 'none';
+
+  if (isHidden) {
+    await renderQueue();
+  }
+}
+
+async function addCurrentQueueVideo() {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.addToQueue !== 'function'
+  ) {
+    console.log('⚠️ Queue API unavailable');
+
+    return;
+  }
+
+  await window.youtubePowerTools.addToQueue();
+
+  await renderQueue();
+}
+
+async function clearCurrentQueue() {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.clearQueue !== 'function'
+  ) {
+    return;
+  }
+
+  const confirmed = window.confirm('Clear all videos from your queue?');
+
+  if (!confirmed) {
+    return;
+  }
+
+  await window.youtubePowerTools.clearQueue();
+
+  await renderQueue();
+}
+
+async function renderQueue() {
+  if (!yptQueuePanel || !yptQueuePanel.isConnected) {
+    return;
+  }
+
+  const list = yptQueuePanel.querySelector('.ypt-queue-list');
+
+  if (!list) {
+    return;
+  }
+
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.getQueue !== 'function'
+  ) {
+    list.innerHTML =
+      '<div class="ypt-queue-empty">Queue API unavailable.</div>';
+
+    return;
+  }
+
+  const queue = window.youtubePowerTools.getQueue();
+
+  if (!queue.length) {
+    list.innerHTML = `
+      <div class="ypt-queue-empty">
+        Your queue is empty.
+      </div>
+    `;
+
+    return;
+  }
+
+  list.innerHTML = '';
+
+  queue.forEach((item, index) => {
+    list.appendChild(createQueueItem(item, index, queue.length));
+  });
+}
+
+function createQueueItem(item, index, totalItems) {
+  const queueItem = document.createElement('div');
+
+  queueItem.className = 'ypt-queue-item';
+
+  const safeTitle = escapeHtml(item.title || 'YouTube Video');
+
+  queueItem.innerHTML = `
+    <div class="ypt-queue-position">
+      ${index + 1}
+    </div>
+
+    <div class="ypt-queue-item-info">
+      <div class="ypt-queue-item-title">
+        ${safeTitle}
+      </div>
+
+      <div class="ypt-queue-item-id">
+        ${item.videoId}
+      </div>
+    </div>
+
+    <div class="ypt-queue-item-actions">
+      <button
+        type="button"
+        class="ypt-queue-up"
+        title="Move up"
+        ${index === 0 ? 'disabled' : ''}
+      >
+        ↑
+      </button>
+
+      <button
+        type="button"
+        class="ypt-queue-down"
+        title="Move down"
+        ${index === totalItems - 1 ? 'disabled' : ''}
+      >
+        ↓
+      </button>
+
+      <button
+        type="button"
+        class="ypt-queue-play"
+        title="Play video"
+      >
+        ▶
+      </button>
+
+      <button
+        type="button"
+        class="ypt-queue-delete"
+        title="Remove from queue"
+      >
+        🗑
+      </button>
+    </div>
+  `;
+
+  queueItem
+    .querySelector('.ypt-queue-up')
+    .addEventListener('click', async () => {
+      await moveQueueItem(item.id, -1);
+    });
+
+  queueItem
+    .querySelector('.ypt-queue-down')
+    .addEventListener('click', async () => {
+      await moveQueueItem(item.id, 1);
+    });
+
+  queueItem.querySelector('.ypt-queue-play').addEventListener('click', () => {
+    playQueueItem(item.id);
+  });
+
+  queueItem
+    .querySelector('.ypt-queue-delete')
+    .addEventListener('click', async () => {
+      await deleteQueueItem(item.id);
+    });
+
+  return queueItem;
+}
+
+async function moveQueueItem(queueId, direction) {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.moveQueueItem !== 'function'
+  ) {
+    return;
+  }
+
+  await window.youtubePowerTools.moveQueueItem(queueId, direction);
+
+  await renderQueue();
+}
+
+function playQueueItem(queueId) {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.playQueueItem !== 'function'
+  ) {
+    return;
+  }
+
+  window.youtubePowerTools.playQueueItem(queueId);
+}
+
+async function deleteQueueItem(queueId) {
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools.removeFromQueue !== 'function'
+  ) {
+    return;
+  }
+
+  await window.youtubePowerTools.removeFromQueue(queueId);
+
+  await renderQueue();
+}
+
+//  PLAYER DETECTION
 
 function detectPlayer() {
   const player = findYouTubePlayer();
@@ -647,38 +833,76 @@ function detectPlayer() {
     return;
   }
 
+  /*
+   * YouTube created a completely new player.
+   */
   if (player !== yptCurrentPlayer) {
-    yptControls = null;
-    yptBookmarkPanel = null;
+    console.log('🎬 New YouTube player detected');
 
+    yptControls = null;
     yptCurrentPlayer = player;
+
+    createControlBar();
+
+    return;
+  }
+
+  /*
+   * YouTube removed our control bar.
+   */
+  if (
+    !yptControls ||
+    !yptControls.isConnected ||
+    !player.contains(yptControls)
+  ) {
+    console.log('🔄 Control bar missing — recreating...');
+
+    yptControls = null;
 
     createControlBar();
   }
 }
 
-// START
+//  YOUTUBE PLAYER OBSERVER
+
+function observeYouTubePlayer() {
+  if (!document.body) {
+    return;
+  }
+
+  const observer = new MutationObserver(() => {
+    detectPlayer();
+  });
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+
+  console.log('👀 YouTube player observer started');
+}
+
+//  START
 
 function startControls() {
-  createControlBar();
+  console.log('🎛️ Starting control system...');
 
-  // YouTube can replace player DOM
-  // during SPA navigation
+  detectPlayer();
 
+  /*
+   * Backup check.
+   * MutationObserver handles DOM changes,
+   * while this interval protects against
+   * YouTube changes that aren't caught as
+   * expected.
+   */
   setInterval(() => {
     detectPlayer();
-
     updateSpeedDisplay();
-
-    if (
-      yptBookmarkPanel &&
-      getComputedStyle(yptBookmarkPanel).display !== 'none'
-    ) {
-      renderBookmarks();
-    }
-  }, 1000);
+  }, 500);
 }
 
 startControls();
+observeYouTubePlayer();
 
 console.log('🎛️ Custom control system started');

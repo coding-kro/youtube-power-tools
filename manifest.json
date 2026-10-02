@@ -31,6 +31,7 @@
         "content/mini-player.js",
         "content/smart-resume.js",
         "content/bookmarks.js",
+        "content/queue.js",
         "content/content.js"
       ],
 
