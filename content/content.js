@@ -8,9 +8,7 @@ let loopStart = null;
 let loopEnd = null;
 let loopEnabled = false;
 
-// ===============================
 // CONFIG
-// ===============================
 
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 10;
@@ -21,9 +19,7 @@ const KEYBOARD_CONFIG = {
   frameStep: 1 / 30,
 };
 
-// ===============================
 // VIDEO DETECTION
-// ===============================
 
 function findVideo() {
   const videos = document.querySelectorAll('video');
@@ -32,7 +28,7 @@ function findVideo() {
     return null;
   }
 
-  // Prefer a visible video
+  // Prefer visible video
   for (const video of videos) {
     const rect = video.getBoundingClientRect();
 
@@ -60,9 +56,7 @@ function setupVideo(video, force = false) {
   console.log('🎬 Video detected');
   console.log('🌐 Page:', window.location.href);
 
-  // ===============================
   // VIDEO EVENTS
-  // ===============================
 
   if (!video.dataset.youtubePowerToolsSetup) {
     video.addEventListener('play', handlePlay);
@@ -85,9 +79,7 @@ function setupVideo(video, force = false) {
   restoreSpeed(video);
 }
 
-// ===============================
 // VIDEO EVENTS
-// ===============================
 
 function handlePlay() {
   console.log('▶️ Video playing');
@@ -106,7 +98,6 @@ function handleMetadata() {
 
   logVideoInfo(currentVideo);
 
-  // Restore speed after YouTube finishes loading metadata
   restoreSpeed(currentVideo);
 }
 
@@ -123,17 +114,13 @@ function logVideoInfo(video) {
   console.log('📍 Current time:', video.currentTime);
 }
 
-// ===============================
 // STORAGE SAFETY
-// ===============================
 
 function isExtensionContextValid() {
   return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
 }
 
-// ===============================
 // SPEED MEMORY
-// ===============================
 
 function saveSpeed(speed) {
   if (!isExtensionContextValid()) {
@@ -204,11 +191,8 @@ function restoreSpeed(video = currentVideo) {
 
       console.log(`📦 Saved speed found: ${savedSpeed}x`);
 
-      // Apply immediately
       video.playbackRate = savedSpeed;
 
-      // YouTube may overwrite playbackRate
-      // during video initialization
       setTimeout(() => {
         if (video === currentVideo) {
           video.playbackRate = savedSpeed;
@@ -217,7 +201,6 @@ function restoreSpeed(video = currentVideo) {
         }
       }, 500);
 
-      // Final verification
       setTimeout(() => {
         if (video === currentVideo) {
           video.playbackRate = savedSpeed;
@@ -231,9 +214,7 @@ function restoreSpeed(video = currentVideo) {
   }
 }
 
-// ===============================
 // SPEED CONTROL
-// ===============================
 
 function setPlaybackSpeed(speed, shouldSave = true) {
   if (!currentVideo) {
@@ -281,9 +262,7 @@ function resetSpeed() {
   setPlaybackSpeed(DEFAULT_SPEED);
 }
 
-// ===============================
 // FRAME-BY-FRAME CONTROLS
-// ===============================
 
 function nextFrame() {
   if (!currentVideo) {
@@ -292,7 +271,6 @@ function nextFrame() {
     return;
   }
 
-  // Frame stepping requires paused video
   if (!currentVideo.paused) {
     currentVideo.pause();
   }
@@ -317,7 +295,6 @@ function previousFrame() {
     return;
   }
 
-  // Frame stepping requires paused video
   if (!currentVideo.paused) {
     currentVideo.pause();
   }
@@ -331,9 +308,7 @@ function previousFrame() {
   console.log(`⬅️ Previous frame | ${currentVideo.currentTime.toFixed(3)}s`);
 }
 
-// ===============================
 // A-B LOOP SYSTEM
-// ===============================
 
 function setLoopStart() {
   if (!currentVideo) {
@@ -343,13 +318,12 @@ function setLoopStart() {
 
   if (!Number.isFinite(currentVideo.duration)) {
     console.log('⚠️ Video duration not available');
+
     return;
   }
 
   loopStart = currentVideo.currentTime;
 
-  // If B already exists but is before A,
-  // clear B because the loop is invalid.
   if (loopEnd !== null && loopEnd <= loopStart) {
     loopEnd = null;
     loopEnabled = false;
@@ -368,6 +342,7 @@ function setLoopEnd() {
 
   if (!Number.isFinite(currentVideo.duration)) {
     console.log('⚠️ Video duration not available');
+
     return;
   }
 
@@ -415,9 +390,7 @@ function handleLoop() {
   }
 }
 
-// ===============================
 // INPUT DETECTION
-// ===============================
 
 function isTypingTarget(element) {
   if (!element) {
@@ -437,29 +410,22 @@ function isTypingTarget(element) {
   return false;
 }
 
-// ===============================
 // CUSTOM KEYBOARD CONTROLS
-// ===============================
 
 function handleKeyboard(event) {
-  // Don't interfere with typing
   if (isTypingTarget(event.target)) {
     return;
   }
 
-  // Ignore browser/system shortcuts
   if (event.ctrlKey || event.altKey || event.metaKey) {
     return;
   }
 
-  // Ignore key auto-repeat
   if (event.repeat) {
     return;
   }
 
-  // =========================
   // A-B LOOP
-  // =========================
 
   if (event.shiftKey && event.key.toLowerCase() === 'a') {
     event.preventDefault();
@@ -497,9 +463,7 @@ function handleKeyboard(event) {
     return;
   }
 
-  // =========================
   // FRAME CONTROLS
-  // =========================
 
   if (event.shiftKey && event.key === 'ArrowRight') {
     event.preventDefault();
@@ -525,9 +489,7 @@ function handleKeyboard(event) {
     return;
   }
 
-  // =========================
   // SPEED CONTROLS
-  // =========================
 
   switch (event.key) {
     case ']':
@@ -568,16 +530,21 @@ function handleKeyboard(event) {
   }
 }
 
-// Capture phase
 document.addEventListener('keydown', handleKeyboard, true);
 
-// ===============================
-// TEST COMMANDS
-// ===============================
+// GLOBAL API
 
-window.youtubePowerTools = {
-  ...(window.youtubePowerTools || {}),
+// IMPORTANT:
+// Never replace window.youtubePowerTools.
+// Other YPT modules such as bookmarks,
+// smart-resume, screenshot, etc. may already
+// have registered their APIs.
 
+if (!window.youtubePowerTools || typeof window.youtubePowerTools !== 'object') {
+  window.youtubePowerTools = {};
+}
+
+Object.assign(window.youtubePowerTools, {
   setSpeed: setPlaybackSpeed,
   increaseSpeed,
   decreaseSpeed,
@@ -589,11 +556,35 @@ window.youtubePowerTools = {
   setLoopStart,
   setLoopEnd,
   clearLoop,
-};
 
-// ===============================
+  getCurrentVideo: () => currentVideo,
+
+  getCurrentVideoId: () => {
+    try {
+      const url = new URL(window.location.href);
+
+      if (url.pathname === '/watch') {
+        return url.searchParams.get('v');
+      }
+
+      if (url.pathname.startsWith('/shorts/')) {
+        return url.pathname.split('/shorts/')[1]?.split('/')[0] || null;
+      }
+
+      if (url.pathname.startsWith('/live/')) {
+        return url.pathname.split('/live/')[1]?.split('/')[0] || null;
+      }
+
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  getCurrentVideoTime: () => currentVideo?.currentTime || 0,
+});
+
 // YOUTUBE NAVIGATION DETECTION
-// ===============================
 
 function detectNavigation() {
   const newUrl = window.location.href;
@@ -610,12 +601,10 @@ function detectNavigation() {
 
   currentPageUrl = newUrl;
 
-  // Clear previous timer
   if (navigationTimer) {
     clearTimeout(navigationTimer);
   }
 
-  // Give YouTube time to update video
   navigationTimer = setTimeout(() => {
     const video = findVideo();
 
@@ -629,9 +618,7 @@ function detectNavigation() {
   }, 700);
 }
 
-// ===============================
 // VIDEO DETECTOR
-// ===============================
 
 function detectVideo() {
   const video = findVideo();
@@ -643,15 +630,11 @@ function detectVideo() {
   setupVideo(video);
 }
 
-// ===============================
 // START
-// ===============================
 
 detectVideo();
 
-// ===============================
 // MUTATION OBSERVER
-// ===============================
 
 const observer = new MutationObserver(() => {
   detectVideo();
@@ -664,17 +647,13 @@ if (document.body) {
   });
 }
 
-// ===============================
 // URL CHECK
-// ===============================
 
 setInterval(() => {
   detectNavigation();
 }, 500);
 
-// ===============================
 // STARTUP LOGS
-// ===============================
 
 console.log('👀 Video detector started');
 

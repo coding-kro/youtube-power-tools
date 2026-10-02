@@ -30,6 +30,7 @@
         "content/focus-mode.js",
         "content/mini-player.js",
         "content/smart-resume.js",
+        "content/bookmarks.js",
         "content/content.js"
       ],
 
