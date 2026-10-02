@@ -1,275 +1,274 @@
-// YouTube Power Tools
-// Popup
+const SETTINGS_KEY = 'youtubePowerToolsSettings';
 
-const SHORTS_STORAGE_KEY = 'shortsCleanerEnabled';
+const DEFAULT_SETTINGS = {
+  enabled: true,
 
-const RECOMMENDATION_STORAGE_KEY = 'recommendationCleanerEnabled';
+  playback: {
+    rememberSpeed: true,
+    rememberPosition: true,
+    defaultSpeed: 1,
+    seekForward: 10,
+    seekBackward: 10,
+    autoResume: true,
+  },
 
-const FOCUS_STORAGE_KEY = 'focusModeEnabled';
+  interface: {
+    controlBar: true,
+    tooltips: true,
+    compactControls: false,
+  },
 
-const UI_CONTROLS_STORAGE_KEY = 'uiControlsSettings';
+  tools: {
+    screenshots: true,
+    bookmarks: true,
+    queue: true,
+    videoTools: true,
+  },
+};
 
-// ELEMENTS
+//  ELEMENTS
 
-const shortsToggle = document.getElementById('shortsToggle');
+const enabled = document.getElementById('enabled');
 
-const recommendationToggle = document.getElementById('recommendationToggle');
+const rememberSpeed = document.getElementById('rememberSpeed');
 
-const focusToggle = document.getElementById('focusToggle');
+const rememberPosition = document.getElementById('rememberPosition');
 
-const commentsToggle = document.getElementById('commentsToggle');
+const defaultSpeed = document.getElementById('defaultSpeed');
 
-const descriptionToggle = document.getElementById('descriptionToggle');
+const seekForward = document.getElementById('seekForward');
 
-const transcriptToggle = document.getElementById('transcriptToggle');
+const seekBackward = document.getElementById('seekBackward');
 
-const liveChatToggle = document.getElementById('liveChatToggle');
+const autoResume = document.getElementById('autoResume');
 
-const videoDetailsToggle = document.getElementById('videoDetailsToggle');
+const controlBar = document.getElementById('controlBar');
 
-const miniPlayerButton = document.getElementById('miniPlayerButton');
+const tooltips = document.getElementById('tooltips');
 
-const message = document.getElementById('message');
+const compactControls = document.getElementById('compactControls');
 
-// MESSAGE
+const screenshots = document.getElementById('screenshots');
 
-function showMessage(text, type = 'success') {
-  if (!message) {
+const bookmarks = document.getElementById('bookmarks');
+
+const queue = document.getElementById('queue');
+
+const videoTools = document.getElementById('videoTools');
+
+const resetSettings = document.getElementById('resetSettings');
+
+const saveStatus = document.getElementById('saveStatus');
+
+const statusDot = document.getElementById('statusDot');
+
+//  HELPERS
+
+function cloneDefaults() {
+  return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+}
+
+function mergeSettings(saved) {
+  const defaults = cloneDefaults();
+
+  if (!saved || typeof saved !== 'object') {
+    return defaults;
+  }
+
+  return {
+    ...defaults,
+
+    ...saved,
+
+    playback: {
+      ...defaults.playback,
+      ...(saved.playback || {}),
+    },
+
+    interface: {
+      ...defaults.interface,
+      ...(saved.interface || {}),
+    },
+
+    tools: {
+      ...defaults.tools,
+      ...(saved.tools || {}),
+    },
+  };
+}
+
+//  LOAD SETTINGS
+
+async function loadSettings() {
+  const result = await chrome.storage.local.get(SETTINGS_KEY);
+
+  const settings = mergeSettings(result[SETTINGS_KEY]);
+
+  applySettingsToUI(settings);
+}
+
+//  APPLY SETTINGS TO UI
+
+function applySettingsToUI(settings) {
+  enabled.checked = settings.enabled;
+
+  rememberSpeed.checked = settings.playback.rememberSpeed;
+
+  rememberPosition.checked = settings.playback.rememberPosition;
+
+  defaultSpeed.value = String(settings.playback.defaultSpeed);
+
+  seekForward.value = String(settings.playback.seekForward);
+
+  seekBackward.value = String(settings.playback.seekBackward);
+
+  autoResume.checked = settings.playback.autoResume;
+
+  controlBar.checked = settings.interface.controlBar;
+
+  tooltips.checked = settings.interface.tooltips;
+
+  compactControls.checked = settings.interface.compactControls;
+
+  screenshots.checked = settings.tools.screenshots;
+
+  bookmarks.checked = settings.tools.bookmarks;
+
+  queue.checked = settings.tools.queue;
+
+  videoTools.checked = settings.tools.videoTools;
+
+  updateStatusIndicator(settings.enabled);
+}
+
+//  GET SETTINGS FROM UI
+
+function getSettingsFromUI() {
+  return {
+    enabled: enabled.checked,
+
+    playback: {
+      rememberSpeed: rememberSpeed.checked,
+
+      rememberPosition: rememberPosition.checked,
+
+      defaultSpeed: Number(defaultSpeed.value),
+
+      seekForward: Number(seekForward.value),
+
+      seekBackward: Number(seekBackward.value),
+
+      autoResume: autoResume.checked,
+    },
+
+    interface: {
+      controlBar: controlBar.checked,
+
+      tooltips: tooltips.checked,
+
+      compactControls: compactControls.checked,
+    },
+
+    tools: {
+      screenshots: screenshots.checked,
+
+      bookmarks: bookmarks.checked,
+
+      queue: queue.checked,
+
+      videoTools: videoTools.checked,
+    },
+  };
+}
+
+//  SAVE SETTINGS
+
+async function saveSettings() {
+  const settings = getSettingsFromUI();
+
+  await chrome.storage.local.set({
+    [SETTINGS_KEY]: settings,
+  });
+
+  updateStatusIndicator(settings.enabled);
+
+  showSaveStatus('Settings saved', 'success');
+}
+
+//  STATUS
+
+function updateStatusIndicator(isEnabled) {
+  if (isEnabled) {
+    statusDot.style.background = '#4ade80';
+
+    statusDot.style.boxShadow = '0 0 10px rgba(74, 222, 128, 0.5)';
+  } else {
+    statusDot.style.background = '#ef4444';
+
+    statusDot.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+  }
+}
+
+function showSaveStatus(message, type) {
+  saveStatus.textContent = message;
+
+  saveStatus.className = `save-status ${type}`;
+
+  setTimeout(() => {
+    saveStatus.textContent = '';
+    saveStatus.className = 'save-status';
+  }, 1500);
+}
+
+//  RESET
+
+async function handleReset() {
+  const confirmed = confirm('Reset all YouTube Power Tools settings?');
+
+  if (!confirmed) {
     return;
   }
 
-  message.textContent = text;
-
-  message.className = `message ${type}`;
-
-  setTimeout(() => {
-    if (message.textContent === text) {
-      message.textContent = '';
-      message.className = 'message';
-    }
-  }, 2500);
-}
-
-// ACTIVE YOUTUBE TAB
-
-async function getActiveYouTubeTab() {
-  const tabs = await chrome.tabs.query({
-    active: true,
-    currentWindow: true,
-  });
-
-  const tab = tabs[0];
-
-  if (!tab?.id) {
-    return null;
-  }
-
-  const isYouTube =
-    tab.url &&
-    (tab.url.startsWith('https://www.youtube.com/') ||
-      tab.url.startsWith('https://m.youtube.com/'));
-
-  if (!isYouTube) {
-    return null;
-  }
-
-  return tab;
-}
-
-// SEND MESSAGE
-
-async function sendToActiveYouTubeTab(type, extra = {}) {
-  const tab = await getActiveYouTubeTab();
-
-  if (!tab) {
-    showMessage('Open a YouTube video first.', 'error');
-
-    return null;
-  }
-
-  try {
-    return await chrome.tabs.sendMessage(tab.id, {
-      type,
-      ...extra,
-    });
-  } catch (error) {
-    console.error('[YPT Popup]', error);
-
-    showMessage('Refresh the YouTube tab and try again.', 'error');
-
-    return null;
-  }
-}
-
-// LOAD SETTINGS
-
-async function loadSettings() {
-  const stored = await chrome.storage.local.get([
-    SHORTS_STORAGE_KEY,
-    RECOMMENDATION_STORAGE_KEY,
-    FOCUS_STORAGE_KEY,
-    UI_CONTROLS_STORAGE_KEY,
-  ]);
-
-  shortsToggle.checked = stored[SHORTS_STORAGE_KEY] !== false;
-
-  recommendationToggle.checked = stored[RECOMMENDATION_STORAGE_KEY] !== false;
-
-  focusToggle.checked = stored[FOCUS_STORAGE_KEY] === true;
-
-  const uiSettings = stored[UI_CONTROLS_STORAGE_KEY] || {};
-
-  commentsToggle.checked = uiSettings.hideComments === true;
-
-  descriptionToggle.checked = uiSettings.hideDescription === true;
-
-  transcriptToggle.checked = uiSettings.hideTranscript === true;
-
-  liveChatToggle.checked = uiSettings.hideLiveChat === true;
-
-  videoDetailsToggle.checked = uiSettings.hideVideoDetails === true;
-}
-
-// SHORTS
-
-shortsToggle.addEventListener('change', async () => {
-  const enabled = shortsToggle.checked;
+  const defaults = cloneDefaults();
 
   await chrome.storage.local.set({
-    [SHORTS_STORAGE_KEY]: enabled,
+    [SETTINGS_KEY]: defaults,
   });
 
-  await sendToActiveYouTubeTab('YPT_SET_SHORTS_CLEANER', {
-    enabled,
-  });
+  applySettingsToUI(defaults);
 
-  showMessage(`Shorts Cleaner ${enabled ? 'enabled' : 'disabled'}`);
-});
-
-// RECOMMENDATIONS
-
-recommendationToggle.addEventListener('change', async () => {
-  const enabled = recommendationToggle.checked;
-
-  await chrome.storage.local.set({
-    [RECOMMENDATION_STORAGE_KEY]: enabled,
-  });
-
-  await sendToActiveYouTubeTab('YPT_SET_RECOMMENDATION_CLEANER', {
-    enabled,
-  });
-
-  showMessage(`Recommendation Cleaner ${enabled ? 'enabled' : 'disabled'}`);
-});
-
-// FOCUS MODE
-
-focusToggle.addEventListener('change', async () => {
-  const enabled = focusToggle.checked;
-
-  await chrome.storage.local.set({
-    [FOCUS_STORAGE_KEY]: enabled,
-  });
-
-  await sendToActiveYouTubeTab('YPT_SET_FOCUS_MODE', {
-    enabled,
-  });
-
-  showMessage(`Focus Mode ${enabled ? 'enabled' : 'disabled'}`);
-});
-
-// UI CONTROL
-
-async function toggleUIControl(key, enabled) {
-  const stored = await chrome.storage.local.get(UI_CONTROLS_STORAGE_KEY);
-
-  const settings = stored[UI_CONTROLS_STORAGE_KEY] || {};
-
-  settings[key] = enabled;
-
-  await chrome.storage.local.set({
-    [UI_CONTROLS_STORAGE_KEY]: settings,
-  });
-
-  await sendToActiveYouTubeTab('YPT_SET_UI_CONTROL', {
-    key,
-    enabled,
-  });
+  showSaveStatus('Settings reset', 'success');
 }
 
-// COMMENTS
+//  EVENTS
 
-commentsToggle.addEventListener('change', async () => {
-  await toggleUIControl('hideComments', commentsToggle.checked);
+const controls = [
+  enabled,
+  rememberSpeed,
+  rememberPosition,
+  defaultSpeed,
+  seekForward,
+  seekBackward,
+  autoResume,
+  controlBar,
+  tooltips,
+  compactControls,
+  screenshots,
+  bookmarks,
+  queue,
+  videoTools,
+];
 
-  showMessage(`Comments ${commentsToggle.checked ? 'hidden' : 'shown'}`);
+controls.forEach((control) => {
+  control.addEventListener('change', saveSettings);
 });
 
-// DESCRIPTION
+resetSettings.addEventListener('click', handleReset);
 
-descriptionToggle.addEventListener('change', async () => {
-  await toggleUIControl('hideDescription', descriptionToggle.checked);
-
-  showMessage(`Description ${descriptionToggle.checked ? 'hidden' : 'shown'}`);
-});
-
-// TRANSCRIPT
-
-transcriptToggle.addEventListener('change', async () => {
-  await toggleUIControl('hideTranscript', transcriptToggle.checked);
-
-  showMessage(`Transcript ${transcriptToggle.checked ? 'hidden' : 'shown'}`);
-});
-
-// LIVE CHAT
-
-liveChatToggle.addEventListener('change', async () => {
-  await toggleUIControl('hideLiveChat', liveChatToggle.checked);
-
-  showMessage(`Live Chat ${liveChatToggle.checked ? 'hidden' : 'shown'}`);
-});
-
-// VIDEO DETAILS
-
-videoDetailsToggle.addEventListener('change', async () => {
-  await toggleUIControl('hideVideoDetails', videoDetailsToggle.checked);
-
-  showMessage(
-    `Video Details ${videoDetailsToggle.checked ? 'hidden' : 'shown'}`,
-  );
-});
-
-// MINI PLAYER
-
-miniPlayerButton.addEventListener('click', async () => {
-  miniPlayerButton.disabled = true;
-
-  miniPlayerButton.classList.add('loading');
-
-  try {
-    const response = await sendToActiveYouTubeTab('YPT_TOGGLE_MINI_PLAYER');
-
-    if (response?.success) {
-      showMessage('Mini Player opened.');
-    } else {
-      showMessage(
-        'Mini Player could not open. Check the YouTube console.',
-        'error',
-      );
-    }
-  } catch (error) {
-    console.error('[YPT Popup] Mini Player:', error);
-
-    showMessage('Mini Player failed to open.', 'error');
-  } finally {
-    miniPlayerButton.disabled = false;
-
-    miniPlayerButton.classList.remove('loading');
-  }
-});
-
-// INITIALIZE
+//  START
 
 loadSettings().catch((error) => {
-  console.error('[YPT Popup] Settings:', error);
+  console.error('[YPT Popup] Failed to load settings:', error);
+
+  showSaveStatus('Failed to load settings', 'error');
 });

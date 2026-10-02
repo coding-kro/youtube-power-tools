@@ -13,11 +13,92 @@ let loopEnabled = false;
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 10;
 const SPEED_STEP = 0.25;
-const DEFAULT_SPEED = 1;
+
+const FALLBACK_DEFAULT_SPEED = 1;
 
 const KEYBOARD_CONFIG = {
   frameStep: 1 / 30,
 };
+
+// SETTINGS
+
+const FALLBACK_SETTINGS = {
+  enabled: true,
+
+  playback: {
+    rememberSpeed: true,
+    rememberPosition: true,
+    defaultSpeed: 1,
+    seekForward: 10,
+    seekBackward: 10,
+    autoResume: true,
+  },
+
+  interface: {
+    controlBar: true,
+    tooltips: true,
+    compactControls: false,
+  },
+
+  tools: {
+    screenshots: true,
+    bookmarks: true,
+    queue: true,
+    videoTools: true,
+  },
+};
+
+async function getYPTSettings() {
+  try {
+    if (
+      window.youtubePowerTools &&
+      typeof window.youtubePowerTools.getSettings === 'function'
+    ) {
+      return await window.youtubePowerTools.getSettings();
+    }
+
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const result = await chrome.storage.local.get(
+        'youtubePowerToolsSettings',
+      );
+
+      return {
+        ...FALLBACK_SETTINGS,
+        ...(result.youtubePowerToolsSettings || {}),
+        playback: {
+          ...FALLBACK_SETTINGS.playback,
+          ...(result.youtubePowerToolsSettings?.playback || {}),
+        },
+        interface: {
+          ...FALLBACK_SETTINGS.interface,
+          ...(result.youtubePowerToolsSettings?.interface || {}),
+        },
+        tools: {
+          ...FALLBACK_SETTINGS.tools,
+          ...(result.youtubePowerToolsSettings?.tools || {}),
+        },
+      };
+    }
+  } catch (error) {
+    console.warn('⚠️ Unable to read YPT settings:', error);
+  }
+
+  return FALLBACK_SETTINGS;
+}
+
+async function getConfiguredDefaultSpeed() {
+  const settings = await getYPTSettings();
+
+  let speed = Number(settings?.playback?.defaultSpeed);
+
+  if (!Number.isFinite(speed)) {
+    speed = FALLBACK_DEFAULT_SPEED;
+  }
+
+  speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
+
+  return speed;
+}
 
 // VIDEO DETECTION
 
@@ -37,7 +118,6 @@ function findVideo() {
     }
   }
 
-  // Fallback
   return videos[0];
 }
 
@@ -46,7 +126,6 @@ function setupVideo(video, force = false) {
     return;
   }
 
-  // Same video and no forced refresh
   if (video === currentVideo && !force) {
     return;
   }
@@ -70,12 +149,11 @@ function setupVideo(video, force = false) {
     console.log('🔗 Video events attached');
   }
 
-  // Metadata already available
   if (video.readyState >= 1) {
     logVideoInfo(video);
   }
 
-  // Restore saved speed
+  // Restore speed using settings
   restoreSpeed(video);
 }
 
@@ -111,6 +189,7 @@ function logVideoInfo(video) {
   }
 
   console.log('⏱️ Duration:', video.duration);
+
   console.log('📍 Current time:', video.currentTime);
 }
 
@@ -152,65 +231,88 @@ function saveSpeed(speed) {
   }
 }
 
-function restoreSpeed(video = currentVideo) {
+// RESTORE SPEED
+
+async function restoreSpeed(video = currentVideo) {
   if (!video) {
     return;
   }
 
-  if (!isExtensionContextValid()) {
-    console.warn('⚠️ Extension context unavailable. Using default speed.');
-
-    video.playbackRate = DEFAULT_SPEED;
-
-    return;
-  }
-
   try {
-    chrome.storage.local.get(['globalSpeed'], (result) => {
-      if (chrome.runtime.lastError) {
-        console.warn(
-          '⚠️ Speed restore failed:',
-          chrome.runtime.lastError.message,
-        );
+    const settings = await getYPTSettings();
 
-        return;
-      }
+    // Make sure this video is still active
+    if (video !== currentVideo) {
+      return;
+    }
 
-      // Make sure this video is still active
-      if (video !== currentVideo) {
-        return;
-      }
+    // Extension disabled
+    if (settings.enabled === false) {
+      return;
+    }
 
-      let savedSpeed = result.globalSpeed;
+    const rememberSpeed = settings.playback?.rememberSpeed !== false;
 
-      if (typeof savedSpeed !== 'number') {
-        savedSpeed = DEFAULT_SPEED;
-      }
+    const configuredDefault = await getConfiguredDefaultSpeed();
 
-      savedSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, savedSpeed));
+    // Remember Speed ON
 
-      console.log(`📦 Saved speed found: ${savedSpeed}x`);
+    if (rememberSpeed && isExtensionContextValid()) {
+      chrome.storage.local.get(['globalSpeed'], (result) => {
+        if (chrome.runtime.lastError) {
+          console.warn(
+            '⚠️ Speed restore failed:',
+            chrome.runtime.lastError.message,
+          );
 
-      video.playbackRate = savedSpeed;
+          video.playbackRate = configuredDefault;
 
-      setTimeout(() => {
-        if (video === currentVideo) {
-          video.playbackRate = savedSpeed;
-
-          console.log(`🔁 Speed restored: ${savedSpeed}x`);
+          return;
         }
-      }, 500);
 
-      setTimeout(() => {
-        if (video === currentVideo) {
-          video.playbackRate = savedSpeed;
-
-          console.log(`🔁 Speed verified: ${savedSpeed}x`);
+        if (video !== currentVideo) {
+          return;
         }
-      }, 1500);
-    });
+
+        let savedSpeed = result.globalSpeed;
+
+        if (typeof savedSpeed !== 'number' || !Number.isFinite(savedSpeed)) {
+          savedSpeed = configuredDefault;
+        }
+
+        savedSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, savedSpeed));
+
+        console.log(`📦 Remembered speed: ${savedSpeed}x`);
+
+        video.playbackRate = savedSpeed;
+
+        setTimeout(() => {
+          if (video === currentVideo) {
+            video.playbackRate = savedSpeed;
+          }
+        }, 500);
+
+        setTimeout(() => {
+          if (video === currentVideo) {
+            video.playbackRate = savedSpeed;
+
+            console.log(`🔁 Speed restored: ${savedSpeed}x`);
+          }
+        }, 1500);
+      });
+
+      return;
+    }
+
+    // Remember Speed OFF
+
+    console.log(`⚡ Using default speed: ${configuredDefault}x`);
+
+    video.playbackRate = configuredDefault;
   } catch (error) {
     console.warn('⚠️ Unable to restore speed:', error);
+
+    video.playbackRate = FALLBACK_DEFAULT_SPEED;
   }
 }
 
@@ -258,8 +360,55 @@ function decreaseSpeed() {
   setPlaybackSpeed(newSpeed);
 }
 
-function resetSpeed() {
-  setPlaybackSpeed(DEFAULT_SPEED);
+async function resetSpeed() {
+  if (!currentVideo) {
+    console.log('❌ No video detected');
+
+    return;
+  }
+
+  const defaultSpeed = await getConfiguredDefaultSpeed();
+
+  setPlaybackSpeed(defaultSpeed, true);
+
+  console.log(`🔄 Speed reset to configured default: ${defaultSpeed}x`);
+}
+
+// LIVE SETTINGS CHANGE
+
+function listenForSettingsChanges() {
+  if (!chrome.storage || !chrome.storage.onChanged) {
+    return;
+  }
+
+  chrome.storage.onChanged.addListener(async (changes, areaName) => {
+    if (areaName !== 'local' || !changes.youtubePowerToolsSettings) {
+      return;
+    }
+
+    const oldSettings = changes.youtubePowerToolsSettings.oldValue;
+
+    const newSettings = changes.youtubePowerToolsSettings.newValue;
+
+    console.log('⚙️ Settings changed:', newSettings);
+
+    const oldDefaultSpeed = Number(oldSettings?.playback?.defaultSpeed);
+
+    const newDefaultSpeed = Number(newSettings?.playback?.defaultSpeed);
+
+    // Default speed changed
+    if (oldDefaultSpeed !== newDefaultSpeed) {
+      if (currentVideo) {
+        const speed = await getConfiguredDefaultSpeed();
+
+        currentVideo.playbackRate = speed;
+
+        console.log(`⚡ New default speed applied: ${speed}x`);
+      }
+    }
+  });
+
+  console.log('👂 Settings change listener started');
 }
 
 // FRAME-BY-FRAME CONTROLS
@@ -313,6 +462,7 @@ function previousFrame() {
 function setLoopStart() {
   if (!currentVideo) {
     console.log('❌ No video detected');
+
     return;
   }
 
@@ -337,6 +487,7 @@ function setLoopStart() {
 function setLoopEnd() {
   if (!currentVideo) {
     console.log('❌ No video detected');
+
     return;
   }
 
@@ -534,12 +685,6 @@ document.addEventListener('keydown', handleKeyboard, true);
 
 // GLOBAL API
 
-// IMPORTANT:
-// Never replace window.youtubePowerTools.
-// Other YPT modules such as bookmarks,
-// smart-resume, screenshot, etc. may already
-// have registered their APIs.
-
 if (!window.youtubePowerTools || typeof window.youtubePowerTools !== 'object') {
   window.youtubePowerTools = {};
 }
@@ -633,6 +778,8 @@ function detectVideo() {
 // START
 
 detectVideo();
+
+listenForSettingsChanges();
 
 // MUTATION OBSERVER
 

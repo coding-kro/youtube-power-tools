@@ -2,7 +2,6 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>YouTube Power Tools</title>
@@ -11,154 +10,223 @@
   </head>
 
   <body>
-    <div class="popup-container">
+    <div class="popup">
       <!-- HEADER -->
-      <div class="header">
-        <div class="logo">⚡</div>
-
+      <header class="header">
         <div>
           <h1>YouTube Power Tools</h1>
-          <p>Extension is ready</p>
-        </div>
-      </div>
-
-      <!-- SHORTS CLEANER -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Shorts Cleaner</strong>
-
-          <span> Hide Shorts from YouTube feeds </span>
+          <p>Settings & Personalization</p>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="shortsToggle" />
+        <div class="status-dot" id="statusDot"></div>
+      </header>
 
-          <span class="slider"></span>
-        </label>
-      </div>
+      <!-- GENERAL -->
+      <section class="settings-section">
+        <h2>General</h2>
 
-      <!-- RECOMMENDATION CLEANER -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong> Recommendation Cleaner </strong>
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Extension Enabled</strong>
+            <span>Enable YouTube Power Tools</span>
+          </div>
 
-          <span> Hide recommendations on watch pages </span>
+          <label class="switch">
+            <input type="checkbox" id="enabled" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- PLAYBACK -->
+      <section class="settings-section">
+        <h2>Playback</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Remember Speed</strong>
+            <span>Remember playback speed for videos</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="rememberSpeed" />
+            <span class="slider"></span>
+          </label>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="recommendationToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Remember Position</strong>
+            <span>Resume videos from previous position</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- COMMENTS -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Hide Comments</strong>
-
-          <span> Hide the comments section </span>
+          <label class="switch">
+            <input type="checkbox" id="rememberPosition" />
+            <span class="slider"></span>
+          </label>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="commentsToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Default Speed</strong>
+            <span>Playback speed for new videos</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- DESCRIPTION -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Hide Description</strong>
-
-          <span> Hide video description </span>
+          <select id="defaultSpeed">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1">1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2x</option>
+          </select>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="descriptionToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Seek Forward</strong>
+            <span>Seconds skipped forward</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- TRANSCRIPT -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Hide Transcript</strong>
-
-          <span> Hide transcript section </span>
+          <select id="seekForward">
+            <option value="5">5 sec</option>
+            <option value="10">10 sec</option>
+            <option value="15">15 sec</option>
+            <option value="20">20 sec</option>
+            <option value="30">30 sec</option>
+          </select>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="transcriptToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Seek Backward</strong>
+            <span>Seconds skipped backward</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- LIVE CHAT -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Hide Live Chat</strong>
-
-          <span> Hide live chat on live videos </span>
+          <select id="seekBackward">
+            <option value="5">5 sec</option>
+            <option value="10">10 sec</option>
+            <option value="15">15 sec</option>
+            <option value="20">20 sec</option>
+            <option value="30">30 sec</option>
+          </select>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="liveChatToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Auto Resume</strong>
+            <span>Automatically resume videos</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
+          <label class="switch">
+            <input type="checkbox" id="autoResume" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
 
-      <!-- VIDEO DETAILS -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Hide Video Details</strong>
+      <!-- INTERFACE -->
+      <section class="settings-section">
+        <h2>Interface</h2>
 
-          <span> Hide video information </span>
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Custom Control Bar</strong>
+            <span>Show YouTube Power Tools controls</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="controlBar" />
+            <span class="slider"></span>
+          </label>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="videoDetailsToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Tooltips</strong>
+            <span>Show button descriptions</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- MINI PLAYER -->
-      <div class="action-section">
-        <button type="button" id="miniPlayerButton" class="action-button">
-          <span class="action-icon">▣</span>
-
-          <span class="action-text">
-            <strong>Mini Player</strong>
-
-            <small> Open floating video player </small>
-          </span>
-
-          <span class="action-arrow"> → </span>
-        </button>
-      </div>
-
-      <!-- FOCUS MODE -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <strong>Focus Mode</strong>
-
-          <span> Remove distractions while watching </span>
+          <label class="switch">
+            <input type="checkbox" id="tooltips" />
+            <span class="slider"></span>
+          </label>
         </div>
 
-        <label class="switch">
-          <input type="checkbox" id="focusToggle" />
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Compact Controls</strong>
+            <span>Use smaller control buttons</span>
+          </div>
 
-          <span class="slider"></span>
-        </label>
-      </div>
+          <label class="switch">
+            <input type="checkbox" id="compactControls" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
 
-      <!-- MESSAGE -->
-      <div id="message" class="message" aria-live="polite"></div>
+      <!-- TOOLS -->
+      <section class="settings-section">
+        <h2>Tools</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Screenshots</strong>
+            <span>Enable screenshot tools</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="screenshots" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Bookmarks</strong>
+            <span>Enable video bookmarks</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="bookmarks" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Queue</strong>
+            <span>Enable video queue</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="queue" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Video Tools</strong>
+            <span>Enable zoom and visual tools</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="videoTools" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- RESET -->
+      <button type="button" id="resetSettings" class="reset-button">
+        Reset Settings
+      </button>
+
+      <!-- SAVE STATUS -->
+      <div id="saveStatus" class="save-status" aria-live="polite"></div>
     </div>
 
     <script src="popup.js"></script>
