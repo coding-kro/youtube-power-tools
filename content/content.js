@@ -321,18 +321,39 @@ async function restoreSpeed(video = currentVideo) {
 function setPlaybackSpeed(speed, shouldSave = true) {
   if (!currentVideo) {
     console.log('❌ No video detected');
+    return;
+  }
+
+  let numericSpeed = Number(speed);
+
+  if (!Number.isFinite(numericSpeed)) {
+    console.warn(
+      '⚠️ Invalid playback speed received:',
+      speed,
+      '→ using default speed',
+    );
+
+    numericSpeed = FALLBACK_DEFAULT_SPEED;
+  }
+
+  const safeSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, numericSpeed));
+
+  if (!Number.isFinite(safeSpeed)) {
+    console.error('❌ Safe playback speed is still invalid:', safeSpeed);
 
     return;
   }
 
-  const safeSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
+  try {
+    currentVideo.playbackRate = safeSpeed;
 
-  currentVideo.playbackRate = safeSpeed;
+    console.log(`⚡ Playback speed: ${safeSpeed}x`);
 
-  console.log(`⚡ Playback speed: ${safeSpeed}x`);
-
-  if (shouldSave) {
-    saveSpeed(safeSpeed);
+    if (shouldSave) {
+      saveSpeed(safeSpeed);
+    }
+  } catch (error) {
+    console.error('❌ Failed to set playback speed:', error);
   }
 }
 

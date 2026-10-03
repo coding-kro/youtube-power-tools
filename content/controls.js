@@ -6,11 +6,16 @@ let yptBookmarkPanel = null;
 let yptQueuePanel = null;
 let yptSettings = null;
 
+// PERFORMANCE
+let yptPlayerObserver = null;
+let yptControlMonitor = null;
+let yptMonitorFrame = null;
+let yptCurrentVideo = null;
+
 // SETTINGS
 
 const YPT_DEFAULT_SETTINGS = {
   enabled: true,
-
   playback: {
     rememberSpeed: true,
     rememberPosition: true,
@@ -19,13 +24,11 @@ const YPT_DEFAULT_SETTINGS = {
     seekBackward: 10,
     autoResume: true,
   },
-
   interface: {
     controlBar: true,
     tooltips: true,
     compactControls: false,
   },
-
   tools: {
     screenshots: true,
     bookmarks: true,
@@ -93,7 +96,6 @@ async function loadYPTSettings() {
     }
   } catch (error) {
     console.error('❌ Failed to load YPT settings:', error);
-
     yptSettings = cloneDefaultSettings();
   }
 
@@ -109,13 +111,20 @@ function getCurrentSettings() {
 // DEFAULT SPEED
 
 function getConfiguredDefaultSpeed() {
-  const speed = Number(getCurrentSettings()?.playback?.defaultSpeed);
+  const rawSpeed = getCurrentSettings()?.playback?.defaultSpeed;
+  const speed = Number(rawSpeed);
 
   if (!Number.isFinite(speed)) {
+    console.warn(
+      '⚠️ Invalid configured default speed:',
+      rawSpeed,
+      '→ using 1x',
+    );
+
     return 1;
   }
 
-  return Math.min(16, Math.max(0.25, speed));
+  return Math.min(10, Math.max(0.25, speed));
 }
 
 function applyDefaultSpeed(video = null) {
@@ -131,12 +140,8 @@ function applyDefaultSpeed(video = null) {
     return;
   }
 
-  /*
-   * Remember Speed ON:
-   *
-   * content.js is responsible for restoring
-   * the saved globalSpeed.
-   */
+  // When Remember Speed is ON, the saved speed manager
+  // remains responsible for restoring the remembered speed.
   if (settings.playback?.rememberSpeed !== false) {
     return;
   }
@@ -169,17 +174,18 @@ function applyDefaultSpeedToCurrentVideo() {
 function applySettingsToUI() {
   const settings = getCurrentSettings();
 
-  // CONTROL BAR VISIBILITY
+  // EXTENSION AND CONTROL BAR VISIBILITY
 
   if (yptControls && yptControls.isConnected) {
     const shouldHideControlBar =
       settings.enabled === false || settings.interface?.controlBar === false;
 
-    /*
-     * Use CSS class instead of inline display because
-     * controls.css uses display:flex !important.
-     */
     yptControls.classList.toggle('ypt-controls-hidden', shouldHideControlBar);
+
+    // Update layout and tools immediately.
+    applyCompactControls();
+    applyTooltipSetting();
+    applyToolVisibility();
   }
 
   // EXTENSION DISABLED
@@ -202,28 +208,16 @@ function applySettingsToUI() {
     return;
   }
 
-  // CONTROL BAR SETTINGS
-
-  if (yptControls && yptControls.isConnected) {
-    applyCompactControls();
-    applyTooltipSetting();
-    applyToolVisibility();
-  }
-
   // QUEUE
 
-  if (settings.tools?.queue === false) {
-    if (yptQueuePanel) {
-      yptQueuePanel.style.display = 'none';
-    }
+  if (settings.tools?.queue === false && yptQueuePanel) {
+    yptQueuePanel.style.display = 'none';
   }
 
   // BOOKMARKS
 
-  if (settings.tools?.bookmarks === false) {
-    if (yptBookmarkPanel) {
-      yptBookmarkPanel.style.display = 'none';
-    }
+  if (settings.tools?.bookmarks === false && yptBookmarkPanel) {
+    yptBookmarkPanel.style.display = 'none';
   }
 
   // VIDEO TOOLS
@@ -237,12 +231,15 @@ function applySettingsToUI() {
   }
 
   // DEFAULT SPEED
+  // Only apply the configured default when Remember Speed is OFF.
 
-  applyDefaultSpeedToCurrentVideo();
+  if (settings.playback?.rememberSpeed === false) {
+    applyDefaultSpeedToCurrentVideo();
+  }
 }
 
 function applyCompactControls() {
-  if (!yptControls) {
+  if (!yptControls || !yptControls.isConnected) {
     return;
   }
 
@@ -252,7 +249,7 @@ function applyCompactControls() {
 }
 
 function applyTooltipSetting() {
-  if (!yptControls) {
+  if (!yptControls || !yptControls.isConnected) {
     return;
   }
 
@@ -262,7 +259,7 @@ function applyTooltipSetting() {
 }
 
 function applyToolVisibility() {
-  if (!yptControls) {
+  if (!yptControls || !yptControls.isConnected) {
     return;
   }
 
@@ -299,9 +296,15 @@ function applyToolVisibility() {
 // STORAGE SETTINGS LISTENER
 
 function observeSettingsChanges() {
-  if (!chrome.storage || !chrome.storage.onChanged) {
+  if (
+    !chrome.storage ||
+    !chrome.storage.onChanged ||
+    observeSettingsChanges.initialized
+  ) {
     return;
   }
+
+  observeSettingsChanges.initialized = true;
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local' || !changes.youtubePowerToolsSettings) {
@@ -314,14 +317,16 @@ function observeSettingsChanges() {
 
     console.log('⚙️ Settings updated from popup:', yptSettings);
 
+    // Apply visibility, compact layout, and tool settings.
     applySettingsToUI();
 
-    /*
-     * When Remember Speed is OFF, immediately apply
-     * the configured Default Speed.
-     */
-    if (yptSettings.enabled && yptSettings.playback?.rememberSpeed === false) {
-      applyDefaultSpeedToCurrentVideo();
+    // If the control bar was switched back ON,
+    // ensure it exists on the current player.
+    if (
+      yptSettings.enabled !== false &&
+      yptSettings.interface?.controlBar !== false
+    ) {
+      detectPlayer();
     }
   });
 
@@ -343,6 +348,7 @@ function createButton(text, tooltip, className = '') {
   button.className = `ypt-control-button ${className}`;
   button.textContent = text;
   button.dataset.tooltip = tooltip;
+  button.title = tooltip;
 
   return button;
 }
@@ -358,11 +364,7 @@ function createControlBar() {
 
   const settings = getCurrentSettings();
 
-  if (settings.enabled === false) {
-    return null;
-  }
-
-  if (settings.interface?.controlBar === false) {
+  if (settings.enabled === false || settings.interface?.controlBar === false) {
     return null;
   }
 
@@ -400,7 +402,7 @@ function createControlBar() {
 
   bar.className = 'ypt-control-bar';
 
-  // SPEED
+  // SPEED DOWN
 
   const speedDown = createButton('−', 'Decrease speed');
 
@@ -410,16 +412,19 @@ function createControlBar() {
       typeof window.youtubePowerTools.decreaseSpeed === 'function'
     ) {
       window.youtubePowerTools.decreaseSpeed();
-
       updateSpeedDisplay();
     }
   });
+
+  // SPEED DISPLAY
 
   const speedDisplay = document.createElement('span');
 
   speedDisplay.className = 'ypt-speed-display';
   speedDisplay.textContent = '1x';
   speedDisplay.dataset.tooltip = 'Current playback speed';
+
+  // SPEED UP
 
   const speedUp = createButton('+', 'Increase speed');
 
@@ -429,36 +434,37 @@ function createControlBar() {
       typeof window.youtubePowerTools.increaseSpeed === 'function'
     ) {
       window.youtubePowerTools.increaseSpeed();
-
       updateSpeedDisplay();
     }
   });
 
-  const speedReset = createButton('1×', 'Reset speed');
+  // RESET SPEED
+  // Reset to the configured default speed, not hard-coded 1x.
 
-  speedReset.addEventListener('click', () => {
-    if (
-      window.youtubePowerTools &&
-      typeof window.youtubePowerTools.resetSpeed === 'function'
-    ) {
-      window.youtubePowerTools.resetSpeed();
+  const speedReset = createButton('1×', 'Reset to default speed');
+
+  speedReset.addEventListener('click', async () => {
+    try {
+      if (
+        window.youtubePowerTools &&
+        typeof window.youtubePowerTools.resetSpeed === 'function'
+      ) {
+        await window.youtubePowerTools.resetSpeed();
+        updateSpeedDisplay();
+
+        console.log('✅ Speed reset to configured default');
+        return;
+      }
+
+      console.warn('⚠️ resetSpeed API unavailable');
+    } catch (error) {
+      console.error('❌ Failed to reset speed:', error);
     }
-
-    /*
-     * When Remember Speed is OFF, reset to the
-     * configured Default Speed.
-     */
-    if (getCurrentSettings().playback?.rememberSpeed === false) {
-      applyDefaultSpeedToCurrentVideo();
-    }
-
-    updateSpeedDisplay();
   });
 
   // LOOP
 
   const separator1 = document.createElement('span');
-
   separator1.className = 'ypt-separator';
 
   const loopA = createButton('A', 'Set loop start', 'ypt-loop-button');
@@ -469,7 +475,6 @@ function createControlBar() {
       typeof window.youtubePowerTools.setLoopStart === 'function'
     ) {
       window.youtubePowerTools.setLoopStart();
-
       loopA.classList.add('a-set');
     }
   });
@@ -482,7 +487,6 @@ function createControlBar() {
       typeof window.youtubePowerTools.setLoopEnd === 'function'
     ) {
       window.youtubePowerTools.setLoopEnd();
-
       loopB.classList.add('b-set');
     }
   });
@@ -504,7 +508,6 @@ function createControlBar() {
   // FRAME CONTROLS
 
   const separator2 = document.createElement('span');
-
   separator2.className = 'ypt-separator';
 
   const previousFrame = createButton('‹', 'Previous frame');
@@ -532,7 +535,6 @@ function createControlBar() {
   // SCREENSHOT
 
   const separator3 = document.createElement('span');
-
   separator3.className = 'ypt-separator';
 
   const screenshotButton = createButton(
@@ -582,25 +584,18 @@ function createControlBar() {
 
     let panel = document.querySelector('.ypt-video-tools');
 
-    if (!panel) {
-      console.log('🎨 Creating video tools panel...');
-
-      if (typeof createVideoToolsPanel === 'function') {
-        panel = createVideoToolsPanel();
-      }
+    if (!panel && typeof createVideoToolsPanel === 'function') {
+      panel = createVideoToolsPanel();
     }
 
     if (!panel) {
-      console.log('⚠️ Unable to create video tools panel');
-
+      console.warn('⚠️ Unable to create video tools panel');
       return;
     }
 
     const isHidden = getComputedStyle(panel).display === 'none';
 
     panel.style.display = isHidden ? 'flex' : 'none';
-
-    console.log(isHidden ? '🎨 Video tools opened' : '🎨 Video tools closed');
   });
 
   // BOOKMARK
@@ -634,20 +629,14 @@ function createControlBar() {
     speedDisplay,
     speedUp,
     speedReset,
-
     separator1,
-
     loopA,
     loopB,
     loopClear,
-
     separator2,
-
     previousFrame,
     nextFrame,
-
     separator3,
-
     screenshotButton,
     timestampButton,
     videoToolsToggle,
@@ -663,7 +652,6 @@ function createControlBar() {
   yptControls.classList.remove('ypt-controls-hidden');
 
   applySettingsToUI();
-
   updateSpeedDisplay();
 
   console.log('🎛️ Custom control bar created');
@@ -693,7 +681,9 @@ function updateSpeedDisplay() {
   const rate = Number(video.playbackRate);
 
   display.textContent = `${
-    Number.isInteger(rate) ? rate : rate.toFixed(2).replace(/0+$/, '')
+    Number.isInteger(rate)
+      ? rate
+      : rate.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
   }x`;
 }
 
@@ -710,24 +700,16 @@ function createBookmarkPanel() {
 
   panel.innerHTML = `
     <div class="ypt-bookmark-header">
-      <div class="ypt-bookmark-title">
-        🔖 Bookmarks
-      </div>
-
+      <div class="ypt-bookmark-title">🔖 Bookmarks</div>
       <button
         type="button"
         class="ypt-bookmark-close"
         aria-label="Close bookmarks"
-      >
-        ×
-      </button>
+      >×</button>
     </div>
 
     <div class="ypt-bookmark-actions">
-      <button
-        type="button"
-        class="ypt-add-bookmark-main"
-      >
+      <button type="button" class="ypt-add-bookmark-main">
         🔖 Save Current Time
       </button>
     </div>
@@ -777,8 +759,7 @@ async function addCurrentBookmark() {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.addBookmark !== 'function'
   ) {
-    console.log('⚠️ Bookmark API unavailable');
-
+    console.warn('⚠️ Bookmark API unavailable');
     return;
   }
 
@@ -839,7 +820,6 @@ function createBookmarkItem(bookmark) {
       <div class="ypt-bookmark-item-title">
         ${escapeHtml(bookmark.title)}
       </div>
-
       <div class="ypt-bookmark-item-time">
         ${formatLocalTime(bookmark.time)}
       </div>
@@ -850,17 +830,13 @@ function createBookmarkItem(bookmark) {
         type="button"
         class="ypt-bookmark-jump"
         title="Jump to bookmark"
-      >
-        ▶
-      </button>
+      >▶</button>
 
       <button
         type="button"
         class="ypt-bookmark-delete"
         title="Delete bookmark"
-      >
-        🗑
-      </button>
+      >🗑</button>
     </div>
   `;
 
@@ -885,16 +861,15 @@ function jumpToBookmark(bookmark) {
 
     if (video) {
       video.currentTime = bookmark.time;
-
       video.play().catch(() => {});
     }
 
     return;
   }
 
-  window.location.href = `https://www.youtube.com/watch?v=${bookmark.videoId}&t=${Math.floor(
-    bookmark.time,
-  )}s`;
+  window.location.href = `https://www.youtube.com/watch?v=${encodeURIComponent(
+    bookmark.videoId,
+  )}&t=${Math.floor(bookmark.time)}s`;
 }
 
 async function deleteBookmark(bookmarkId) {
@@ -922,7 +897,6 @@ function formatLocalTime(seconds) {
   const totalSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
 
   const minutes = Math.floor(totalSeconds / 60);
-
   const remainingSeconds = totalSeconds % 60;
 
   return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
@@ -941,31 +915,20 @@ function createQueuePanel() {
 
   panel.innerHTML = `
     <div class="ypt-queue-header">
-      <div class="ypt-queue-title">
-        📋 Queue
-      </div>
-
+      <div class="ypt-queue-title">📋 Queue</div>
       <button
         type="button"
         class="ypt-queue-close"
         aria-label="Close queue"
-      >
-        ×
-      </button>
+      >×</button>
     </div>
 
     <div class="ypt-queue-actions">
-      <button
-        type="button"
-        class="ypt-add-queue-main"
-      >
+      <button type="button" class="ypt-add-queue-main">
         ➕ Add Current Video
       </button>
 
-      <button
-        type="button"
-        class="ypt-clear-queue"
-      >
+      <button type="button" class="ypt-clear-queue">
         Clear Queue
       </button>
     </div>
@@ -1021,8 +984,7 @@ async function addCurrentQueueVideo() {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.addToQueue !== 'function'
   ) {
-    console.log('⚠️ Queue API unavailable');
-
+    console.warn('⚠️ Queue API unavailable');
     return;
   }
 
@@ -1067,7 +1029,6 @@ async function renderQueue() {
 
   if (getCurrentSettings().tools?.queue === false) {
     yptQueuePanel.style.display = 'none';
-
     return;
   }
 
@@ -1081,7 +1042,7 @@ async function renderQueue() {
     return;
   }
 
-  const queue = window.youtubePowerTools.getQueue();
+  const queue = await window.youtubePowerTools.getQueue();
 
   if (!queue.length) {
     list.innerHTML = `
@@ -1108,18 +1069,11 @@ function createQueueItem(item, index, totalItems) {
   const safeTitle = escapeHtml(item.title || 'YouTube Video');
 
   queueItem.innerHTML = `
-    <div class="ypt-queue-position">
-      ${index + 1}
-    </div>
+    <div class="ypt-queue-position">${index + 1}</div>
 
     <div class="ypt-queue-item-info">
-      <div class="ypt-queue-item-title">
-        ${safeTitle}
-      </div>
-
-      <div class="ypt-queue-item-id">
-        ${item.videoId}
-      </div>
+      <div class="ypt-queue-item-title">${safeTitle}</div>
+      <div class="ypt-queue-item-id">${escapeHtml(item.videoId)}</div>
     </div>
 
     <div class="ypt-queue-item-actions">
@@ -1128,34 +1082,26 @@ function createQueueItem(item, index, totalItems) {
         class="ypt-queue-up"
         title="Move up"
         ${index === 0 ? 'disabled' : ''}
-      >
-        ↑
-      </button>
+      >↑</button>
 
       <button
         type="button"
         class="ypt-queue-down"
         title="Move down"
         ${index === totalItems - 1 ? 'disabled' : ''}
-      >
-        ↓
-      </button>
+      >↓</button>
 
       <button
         type="button"
         class="ypt-queue-play"
         title="Play video"
-      >
-        ▶
-      </button>
+      >▶</button>
 
       <button
         type="button"
         class="ypt-queue-delete"
         title="Remove from queue"
-      >
-        🗑
-      </button>
+      >🗑</button>
     </div>
   `;
 
@@ -1262,6 +1208,16 @@ function detectPlayer() {
     return;
   }
 
+  // CUSTOM CONTROL BAR OFF
+
+  if (settings.interface?.controlBar === false) {
+    if (yptControls && yptControls.isConnected) {
+      yptControls.classList.add('ypt-controls-hidden');
+    }
+
+    return;
+  }
+
   // NEW PLAYER
 
   if (player !== yptCurrentPlayer) {
@@ -1269,10 +1225,9 @@ function detectPlayer() {
 
     yptControls = null;
     yptCurrentPlayer = player;
+    yptCurrentVideo = null;
 
-    if (settings.interface?.controlBar !== false) {
-      createControlBar();
-    }
+    createControlBar();
 
     setTimeout(() => {
       applyDefaultSpeedToCurrentVideo();
@@ -1284,8 +1239,9 @@ function detectPlayer() {
   // CONTROL BAR MISSING
 
   if (
-    settings.interface?.controlBar !== false &&
-    (!yptControls || !yptControls.isConnected || !player.contains(yptControls))
+    !yptControls ||
+    !yptControls.isConnected ||
+    !player.contains(yptControls)
   ) {
     console.log('🔄 Control bar missing — recreating...');
 
@@ -1308,15 +1264,22 @@ function detectPlayer() {
 // YOUTUBE PLAYER OBSERVER
 
 function observeYouTubePlayer() {
-  if (!document.body) {
+  if (!document.body || yptPlayerObserver) {
     return;
   }
 
-  const observer = new MutationObserver(() => {
-    detectPlayer();
+  yptPlayerObserver = new MutationObserver(() => {
+    if (yptMonitorFrame !== null) {
+      return;
+    }
+
+    yptMonitorFrame = requestAnimationFrame(() => {
+      yptMonitorFrame = null;
+      detectPlayer();
+    });
   });
 
-  observer.observe(document.body, {
+  yptPlayerObserver.observe(document.body, {
     childList: true,
     subtree: true,
   });
@@ -1335,39 +1298,46 @@ async function startControls() {
 
   detectPlayer();
 
-  // BACKUP PLAYER CHECK
+  // One monitor handles player checks, video changes,
+  // and the playback speed display.
 
-  setInterval(() => {
-    detectPlayer();
-    updateSpeedDisplay();
-  }, 500);
+  if (!yptControlMonitor) {
+    yptControlMonitor = setInterval(() => {
+      detectPlayer();
 
-  // YOUTUBE SPA NAVIGATION
+      const video = document.querySelector('video');
+
+      if (video && video !== yptCurrentVideo) {
+        yptCurrentVideo = video;
+
+        console.log('🎥 New video element detected');
+
+        setTimeout(() => {
+          if (video.isConnected && document.querySelector('video') === video) {
+            applyDefaultSpeed(video);
+          }
+        }, 100);
+      }
+
+      if (!video) {
+        yptCurrentVideo = null;
+      }
+
+      updateSpeedDisplay();
+    }, 500);
+  }
+
+  // YouTube SPA navigation
 
   document.addEventListener('yt-navigate-finish', () => {
+    yptCurrentPlayer = null;
+    yptCurrentVideo = null;
+
     setTimeout(() => {
       detectPlayer();
       applyDefaultSpeedToCurrentVideo();
     }, 300);
   });
-
-  // VIDEO ELEMENT DETECTION
-
-  let lastVideo = null;
-
-  setInterval(() => {
-    const video = document.querySelector('video');
-
-    if (video && video !== lastVideo) {
-      lastVideo = video;
-
-      console.log('🎥 New video element detected');
-
-      setTimeout(() => {
-        applyDefaultSpeed(video);
-      }, 100);
-    }
-  }, 500);
 }
 
 // INITIALIZE
@@ -1377,3 +1347,4 @@ startControls();
 observeYouTubePlayer();
 
 console.log('🎛️ Custom control system started');
+updateSpeedDisplay();
