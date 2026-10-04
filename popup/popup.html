@@ -3,9 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <title>YouTube Power Tools</title>
-
     <link rel="stylesheet" href="popup.css" />
   </head>
 
@@ -162,6 +160,71 @@
 
           <label class="switch">
             <input type="checkbox" id="compactControls" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- DISTRACTION CONTROL -->
+      <section class="settings-section">
+        <h2>Distraction Control</h2>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Remove Shorts</strong>
+            <span>Hide Shorts from YouTube pages</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="shortsCleaner" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Remove Recommendations</strong>
+            <span>Hide recommended and related videos</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="recommendationCleaner" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Hide Comments</strong>
+            <span>Hide the YouTube comments section</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="hideComments" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Hide Live Chat</strong>
+            <span>Hide live chat on YouTube streams</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="hideLiveChat" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Focus Mode</strong>
+            <span>Create a distraction-free YouTube experience</span>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="focusMode" />
             <span class="slider"></span>
           </label>
         </div>

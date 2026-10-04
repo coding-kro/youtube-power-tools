@@ -4,19 +4,14 @@
 
 body {
   margin: 0;
-
   width: 390px;
-
   background: #0f0f0f;
-
   color: #fff;
-
   font-family: Arial, Helvetica, sans-serif;
 }
 
 .popup {
   width: 100%;
-
   padding: 18px;
 }
 
@@ -24,36 +19,28 @@ body {
 
 .header {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
-
   margin-bottom: 20px;
 }
 
 .header h1 {
   margin: 0;
-
   font-size: 18px;
   font-weight: 700;
 }
 
 .header p {
   margin: 4px 0 0;
-
   color: rgba(255, 255, 255, 0.5);
-
   font-size: 11px;
 }
 
 .status-dot {
   width: 9px;
   height: 9px;
-
   border-radius: 50%;
-
   background: #4ade80;
-
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
 }
 
@@ -61,26 +48,18 @@ body {
 
 .settings-section {
   margin-bottom: 18px;
-
   padding: 13px;
-
   background: #181818;
-
   border: 1px solid rgba(255, 255, 255, 0.08);
-
   border-radius: 10px;
 }
 
 .settings-section h2 {
   margin: 0 0 10px;
-
   color: rgba(255, 255, 255, 0.55);
-
   font-size: 10px;
   font-weight: 700;
-
   text-transform: uppercase;
-
   letter-spacing: 0.8px;
 }
 
@@ -88,16 +67,11 @@ body {
 
 .setting-row {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
-
   gap: 15px;
-
   min-height: 52px;
-
   padding: 8px 0;
-
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -107,28 +81,21 @@ body {
 
 .setting-info {
   min-width: 0;
-
   flex: 1;
 }
 
 .setting-info strong {
   display: block;
-
   color: #fff;
-
   font-size: 12px;
   font-weight: 600;
 }
 
 .setting-info span {
   display: block;
-
   margin-top: 3px;
-
   color: rgba(255, 255, 255, 0.42);
-
   font-size: 10px;
-
   line-height: 1.3;
 }
 
@@ -136,51 +103,36 @@ body {
 
 .switch {
   position: relative;
-
   display: inline-block;
-
   width: 38px;
   height: 21px;
-
   flex-shrink: 0;
 }
 
 .switch input {
   width: 0;
   height: 0;
-
   opacity: 0;
 }
 
 .slider {
   position: absolute;
-
   inset: 0;
-
   background: #333;
-
   border-radius: 20px;
-
   cursor: pointer;
-
   transition: 0.2s;
 }
 
 .slider::before {
   content: '';
-
   position: absolute;
-
   left: 3px;
   top: 3px;
-
   width: 15px;
   height: 15px;
-
   background: #aaa;
-
   border-radius: 50%;
-
   transition: 0.2s;
 }
 
@@ -190,7 +142,6 @@ body {
 
 .switch input:checked + .slider::before {
   transform: translateX(17px);
-
   background: #111;
 }
 
@@ -198,21 +149,13 @@ body {
 
 .setting-row select {
   width: 80px;
-
   padding: 6px 7px;
-
   border: 1px solid rgba(255, 255, 255, 0.12);
-
   border-radius: 6px;
-
   outline: none;
-
   background: #252525;
-
   color: #fff;
-
   font-size: 11px;
-
   cursor: pointer;
 }
 
@@ -222,7 +165,6 @@ body {
 
 .setting-row select option {
   background: #181818;
-
   color: #fff;
 }
 
@@ -230,22 +172,14 @@ body {
 
 .reset-button {
   width: 100%;
-
   min-height: 38px;
-
   border: 1px solid rgba(255, 255, 255, 0.12);
-
   border-radius: 7px;
-
   background: #202020;
-
   color: #fff;
-
   font-size: 11px;
   font-weight: 600;
-
   cursor: pointer;
-
   transition:
     background 0.15s ease,
     transform 0.15s ease;
@@ -253,7 +187,6 @@ body {
 
 .reset-button:hover {
   background: #292929;
-
   transform: translateY(-1px);
 }
 
@@ -265,13 +198,9 @@ body {
 
 .save-status {
   min-height: 18px;
-
   margin-top: 8px;
-
   color: rgba(255, 255, 255, 0.5);
-
   font-size: 10px;
-
   text-align: center;
 }
 
