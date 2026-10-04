@@ -29,6 +29,22 @@ async function saveQueue() {
       [YPT_QUEUE_STORAGE_KEY]: yptQueue,
     });
 
+    console.log(
+      '💾 Queue saved:',
+      yptQueue.map((item) => item.title),
+    );
+
+    // Notify controls.js immediately.
+    window.dispatchEvent(
+      new CustomEvent('ypt-queue-updated', {
+        detail: {
+          queue: [...yptQueue],
+        },
+      }),
+    );
+
+    console.log('📢 Queue update event dispatched');
+
     return true;
   } catch (error) {
     console.error('❌ Failed to save queue:', error);
@@ -172,25 +188,28 @@ async function moveQueueItem(queueId, direction) {
   const index = yptQueue.findIndex((item) => item.id === queueId);
 
   if (index === -1) {
-    return false;
+    return null;
   }
 
   const newIndex = index + direction;
 
   if (newIndex < 0 || newIndex >= yptQueue.length) {
-    return false;
+    return null;
   }
 
-  const temp = yptQueue[index];
+  [yptQueue[index], yptQueue[newIndex]] = [yptQueue[newIndex], yptQueue[index]];
 
-  yptQueue[index] = yptQueue[newIndex];
-  yptQueue[newIndex] = temp;
+  const saved = await saveQueue();
 
-  await saveQueue();
+  if (!saved) {
+    console.error('❌ Failed to save reordered queue');
 
-  console.log('🔄 Queue reordered');
+    return null;
+  }
 
-  return true;
+  console.log('🔄 Queue reordered:', yptQueue);
+
+  return [...yptQueue];
 }
 
 //  GLOBAL API

@@ -6,6 +6,8 @@ let yptBookmarkPanel = null;
 let yptQueuePanel = null;
 let yptSettings = null;
 
+let yptQueueActionBusy = false;
+
 // PERFORMANCE
 let yptPlayerObserver = null;
 let yptControlMonitor = null;
@@ -916,11 +918,14 @@ function createQueuePanel() {
   panel.innerHTML = `
     <div class="ypt-queue-header">
       <div class="ypt-queue-title">📋 Queue</div>
+
       <button
         type="button"
         class="ypt-queue-close"
         aria-label="Close queue"
-      >×</button>
+      >
+        ×
+      </button>
     </div>
 
     <div class="ypt-queue-actions">
@@ -959,6 +964,34 @@ function createQueuePanel() {
   return panel;
 }
 
+function setupQueueUpdates() {
+  window.addEventListener('ypt-queue-updated', (event) => {
+    if (!yptQueuePanel || !yptQueuePanel.isConnected) {
+      return;
+    }
+
+    if (getCurrentSettings().tools?.queue === false) {
+      return;
+    }
+
+    const updatedQueue = event.detail?.queue;
+
+    if (!Array.isArray(updatedQueue)) {
+      console.warn('⚠️ Invalid queue update event:', event.detail);
+      return;
+    }
+
+    console.log(
+      '🔄 Queue UI update received:',
+      updatedQueue.map((item) => item.title),
+    );
+
+    renderQueue(updatedQueue);
+  });
+
+  console.log('📋 Queue UI listener ready');
+}
+
 async function toggleQueuePanel() {
   if (getCurrentSettings().tools?.queue === false) {
     return;
@@ -971,7 +1004,7 @@ async function toggleQueuePanel() {
   panel.style.display = isHidden ? 'flex' : 'none';
 
   if (isHidden) {
-    await renderQueue();
+    renderQueue();
   }
 }
 
@@ -988,9 +1021,15 @@ async function addCurrentQueueVideo() {
     return;
   }
 
-  await window.youtubePowerTools.addToQueue();
+  try {
+    const added = await window.youtubePowerTools.addToQueue();
 
-  await renderQueue();
+    if (added) {
+      renderQueue();
+    }
+  } catch (error) {
+    console.error('❌ Failed to add video to queue:', error);
+  }
 }
 
 async function clearCurrentQueue() {
@@ -1011,12 +1050,18 @@ async function clearCurrentQueue() {
     return;
   }
 
-  await window.youtubePowerTools.clearQueue();
+  try {
+    await window.youtubePowerTools.clearQueue();
 
-  await renderQueue();
+    renderQueue();
+  } catch (error) {
+    console.error('❌ Failed to clear queue:', error);
+  }
 }
 
-async function renderQueue() {
+// RENDER QUEUE
+
+function renderQueue(queueData = null) {
   if (!yptQueuePanel || !yptQueuePanel.isConnected) {
     return;
   }
@@ -1032,19 +1077,38 @@ async function renderQueue() {
     return;
   }
 
-  if (
-    !window.youtubePowerTools ||
-    typeof window.youtubePowerTools.getQueue !== 'function'
-  ) {
-    list.innerHTML =
-      '<div class="ypt-queue-empty">Queue API unavailable.</div>';
+  let queue;
 
+  if (Array.isArray(queueData)) {
+    queue = queueData;
+  } else {
+    if (
+      !window.youtubePowerTools ||
+      typeof window.youtubePowerTools.getQueue !== 'function'
+    ) {
+      list.innerHTML = `
+        <div class="ypt-queue-empty">
+          Queue API unavailable.
+        </div>
+      `;
+
+      return;
+    }
+
+    queue = window.youtubePowerTools.getQueue();
+  }
+
+  if (!Array.isArray(queue)) {
+    console.warn('⚠️ Invalid queue data:', queue);
     return;
   }
 
-  const queue = await window.youtubePowerTools.getQueue();
+  /*
+   * Always clear the current DOM.
+   */
+  list.replaceChildren();
 
-  if (!queue.length) {
+  if (queue.length === 0) {
     list.innerHTML = `
       <div class="ypt-queue-empty">
         Your queue is empty.
@@ -1054,56 +1118,98 @@ async function renderQueue() {
     return;
   }
 
-  list.innerHTML = '';
+  const fragment = document.createDocumentFragment();
 
   queue.forEach((item, index) => {
-    list.appendChild(createQueueItem(item, index, queue.length));
+    const queueItem = createQueueItem(item, index, queue.length);
+
+    /*
+     * Make sure CSS cannot change the visual order.
+     */
+    queueItem.style.order = 'initial';
+
+    fragment.appendChild(queueItem);
   });
+
+  list.appendChild(fragment);
+
+  /*
+   * Force layout.
+   */
+  void list.offsetHeight;
+
+  console.log(
+    '📋 Queue rendered:',
+    queue.map((item) => item.title),
+  );
 }
+
+// CREATE QUEUE ITEM
 
 function createQueueItem(item, index, totalItems) {
   const queueItem = document.createElement('div');
 
   queueItem.className = 'ypt-queue-item';
 
-  const safeTitle = escapeHtml(item.title || 'YouTube Video');
+  queueItem.dataset.queueId = item.id;
 
   queueItem.innerHTML = `
-    <div class="ypt-queue-position">${index + 1}</div>
+    <div class="ypt-queue-position">
+      ${index + 1}
+    </div>
 
     <div class="ypt-queue-item-info">
-      <div class="ypt-queue-item-title">${safeTitle}</div>
-      <div class="ypt-queue-item-id">${escapeHtml(item.videoId)}</div>
+
+      <div class="ypt-queue-item-title">
+        ${escapeHtml(item.title || 'YouTube Video')}
+      </div>
+
+      <div class="ypt-queue-item-id">
+        ${escapeHtml(item.videoId || '')}
+      </div>
+
     </div>
 
     <div class="ypt-queue-item-actions">
+
       <button
         type="button"
         class="ypt-queue-up"
         title="Move up"
-        ${index === 0 ? 'disabled' : ''}
-      >↑</button>
+      >
+        ↑
+      </button>
 
       <button
         type="button"
         class="ypt-queue-down"
         title="Move down"
-        ${index === totalItems - 1 ? 'disabled' : ''}
-      >↓</button>
+      >
+        ↓
+      </button>
 
       <button
         type="button"
         class="ypt-queue-play"
         title="Play video"
-      >▶</button>
+      >
+        ▶
+      </button>
 
       <button
         type="button"
         class="ypt-queue-delete"
         title="Remove from queue"
-      >🗑</button>
+      >
+        🗑
+      </button>
+
     </div>
   `;
+
+  /*
+   * MOVE UP
+   */
 
   queueItem
     .querySelector('.ypt-queue-up')
@@ -1111,15 +1217,27 @@ function createQueueItem(item, index, totalItems) {
       await moveQueueItem(item.id, -1);
     });
 
+  /*
+   * MOVE DOWN
+   */
+
   queueItem
     .querySelector('.ypt-queue-down')
     .addEventListener('click', async () => {
       await moveQueueItem(item.id, 1);
     });
 
+  /*
+   * PLAY
+   */
+
   queueItem.querySelector('.ypt-queue-play').addEventListener('click', () => {
     playQueueItem(item.id);
   });
+
+  /*
+   * DELETE
+   */
 
   queueItem
     .querySelector('.ypt-queue-delete')
@@ -1130,6 +1248,8 @@ function createQueueItem(item, index, totalItems) {
   return queueItem;
 }
 
+// MOVE QUEUE ITEM
+
 async function moveQueueItem(queueId, direction) {
   if (getCurrentSettings().tools?.queue === false) {
     return;
@@ -1139,13 +1259,46 @@ async function moveQueueItem(queueId, direction) {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.moveQueueItem !== 'function'
   ) {
+    console.warn('⚠️ Queue move API unavailable');
     return;
   }
 
-  await window.youtubePowerTools.moveQueueItem(queueId, direction);
+  if (yptQueueActionBusy) {
+    return;
+  }
 
-  await renderQueue();
+  yptQueueActionBusy = true;
+
+  try {
+    const updatedQueue = await window.youtubePowerTools.moveQueueItem(
+      queueId,
+      direction,
+    );
+
+    if (!Array.isArray(updatedQueue)) {
+      console.warn('⚠️ Invalid queue returned:', updatedQueue);
+      return;
+    }
+
+    console.log(
+      '✅ Queue move completed:',
+      updatedQueue.map((item) => item.title),
+    );
+
+    /*
+     * Do NOT manually manipulate the DOM here.
+     *
+     * queue.js -> saveQueue() -> ypt-queue-updated
+     * will cause renderQueue() automatically.
+     */
+  } catch (error) {
+    console.error('❌ Failed to move queue item:', error);
+  } finally {
+    yptQueueActionBusy = false;
+  }
 }
+
+// PLAY QUEUE ITEM
 
 function playQueueItem(queueId) {
   if (getCurrentSettings().tools?.queue === false) {
@@ -1162,6 +1315,8 @@ function playQueueItem(queueId) {
   window.youtubePowerTools.playQueueItem(queueId);
 }
 
+// DELETE QUEUE ITEM
+
 async function deleteQueueItem(queueId) {
   if (getCurrentSettings().tools?.queue === false) {
     return;
@@ -1174,9 +1329,13 @@ async function deleteQueueItem(queueId) {
     return;
   }
 
-  await window.youtubePowerTools.removeFromQueue(queueId);
+  try {
+    await window.youtubePowerTools.removeFromQueue(queueId);
 
-  await renderQueue();
+    renderQueue();
+  } catch (error) {
+    console.error('❌ Failed to delete queue item:', error);
+  }
 }
 
 // PLAYER DETECTION
@@ -1341,7 +1500,7 @@ async function startControls() {
 }
 
 // INITIALIZE
-
+setupQueueUpdates();
 startControls();
 
 observeYouTubePlayer();
