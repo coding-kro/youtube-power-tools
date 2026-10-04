@@ -5,7 +5,7 @@
     enabled: true,
 
     // Development / debugging
-    debug: false,
+    debug: true,
 
     playback: {
       rememberSpeed: true,
