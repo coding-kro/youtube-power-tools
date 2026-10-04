@@ -1,232 +1,281 @@
-console.log('📋 YouTube Power Tools queue loaded');
+(() => {
+  'use strict';
 
-const YPT_QUEUE_STORAGE_KEY = 'youtubePowerToolQueue';
+  const YPT_QUEUE_STORAGE_KEY = 'youtubePowerToolQueue';
 
-let yptQueue = [];
+  let yptQueue = [];
 
-//  STORAGE
+  // LOGGER HELPERS
 
-async function loadQueue() {
-  try {
-    const result = await chrome.storage.local.get(YPT_QUEUE_STORAGE_KEY);
-
-    yptQueue = Array.isArray(result[YPT_QUEUE_STORAGE_KEY])
-      ? result[YPT_QUEUE_STORAGE_KEY]
-      : [];
-
-    console.log('📋 Queue loaded:', yptQueue);
-    return yptQueue;
-  } catch (error) {
-    console.error('❌ Failed to load queue:', error);
-    yptQueue = [];
-    return [];
+  function queueLog(...args) {
+    window.youtubePowerToolsLogger?.log(...args);
   }
-}
 
-async function saveQueue() {
-  try {
-    await chrome.storage.local.set({
-      [YPT_QUEUE_STORAGE_KEY]: yptQueue,
-    });
+  function queueWarn(...args) {
+    window.youtubePowerToolsLogger?.warn(...args);
+  }
 
-    console.log(
-      '💾 Queue saved:',
-      yptQueue.map((item) => item.title),
+  function queueError(...args) {
+    window.youtubePowerToolsLogger?.error(...args);
+  }
+
+  // STORAGE
+
+  async function loadQueue() {
+    try {
+      const result = await chrome.storage.local.get(YPT_QUEUE_STORAGE_KEY);
+
+      yptQueue = Array.isArray(result[YPT_QUEUE_STORAGE_KEY])
+        ? result[YPT_QUEUE_STORAGE_KEY]
+        : [];
+
+      queueLog('📋 Queue loaded:', yptQueue);
+
+      return yptQueue;
+    } catch (error) {
+      queueError('❌ Failed to load queue:', error);
+
+      yptQueue = [];
+
+      return [];
+    }
+  }
+
+  async function saveQueue() {
+    try {
+      await chrome.storage.local.set({
+        [YPT_QUEUE_STORAGE_KEY]: yptQueue,
+      });
+
+      queueLog(
+        '💾 Queue saved:',
+        yptQueue.map((item) => item.title),
+      );
+
+      // Notify controls.js immediately.
+      window.dispatchEvent(
+        new CustomEvent('ypt-queue-updated', {
+          detail: {
+            queue: [...yptQueue],
+          },
+        }),
+      );
+
+      queueLog('📢 Queue update event dispatched');
+
+      return true;
+    } catch (error) {
+      queueError('❌ Failed to save queue:', error);
+
+      return false;
+    }
+  }
+
+  // VIDEO DETECTION
+
+  function getCurrentQueueVideo() {
+    try {
+      const url = new URL(window.location.href);
+
+      let videoId = null;
+
+      if (url.pathname === '/watch') {
+        videoId = url.searchParams.get('v');
+      }
+
+      if (url.pathname.startsWith('/shorts/')) {
+        videoId = url.pathname.split('/shorts/')[1]?.split('/')[0];
+      }
+
+      if (url.pathname.startsWith('/live/')) {
+        videoId = url.pathname.split('/live/')[1]?.split('/')[0];
+      }
+
+      if (!videoId) {
+        return null;
+      }
+
+      const video =
+        document.querySelector('#movie_player video.html5-main-video') ||
+        document.querySelector('video.html5-main-video') ||
+        document.querySelector('video');
+
+      return {
+        videoId,
+        video,
+      };
+    } catch (error) {
+      queueError('❌ Failed to detect current queue video:', error);
+
+      return null;
+    }
+  }
+
+  function getCurrentVideoTitle() {
+    const titleElement =
+      document.querySelector('h1.ytd-watch-metadata') ||
+      document.querySelector('h1.title') ||
+      document.querySelector('h1');
+
+    return titleElement?.textContent?.trim() || 'YouTube Video';
+  }
+
+  // ADD VIDEO
+
+  async function addToQueue() {
+    const current = getCurrentQueueVideo();
+
+    if (!current) {
+      queueWarn('📋 No YouTube video detected');
+
+      return false;
+    }
+
+    const alreadyExists = yptQueue.some(
+      (item) => item.videoId === current.videoId,
     );
 
-    // Notify controls.js immediately.
-    window.dispatchEvent(
-      new CustomEvent('ypt-queue-updated', {
-        detail: {
-          queue: [...yptQueue],
-        },
-      }),
-    );
+    if (alreadyExists) {
+      queueWarn('📋 Video already exists in queue');
 
-    console.log('📢 Queue update event dispatched');
+      return false;
+    }
+
+    const queueItem = {
+      id: crypto.randomUUID(),
+      videoId: current.videoId,
+      title: getCurrentVideoTitle(),
+      url: `https://www.youtube.com/watch?v=${current.videoId}`,
+      addedAt: Date.now(),
+    };
+
+    yptQueue.push(queueItem);
+
+    const saved = await saveQueue();
+
+    if (!saved) {
+      return false;
+    }
+
+    queueLog('📋 Added to queue:', queueItem);
 
     return true;
-  } catch (error) {
-    console.error('❌ Failed to save queue:', error);
-    return false;
-  }
-}
-
-//  VIDEO DETECTION
-
-function getCurrentQueueVideo() {
-  const url = new URL(window.location.href);
-
-  let videoId = null;
-
-  if (url.pathname === '/watch') {
-    videoId = url.searchParams.get('v');
   }
 
-  if (url.pathname.startsWith('/shorts/')) {
-    videoId = url.pathname.split('/shorts/')[1]?.split('/')[0];
+  // REMOVE VIDEO
+
+  async function removeFromQueue(queueId) {
+    const oldLength = yptQueue.length;
+
+    yptQueue = yptQueue.filter((item) => item.id !== queueId);
+
+    if (yptQueue.length === oldLength) {
+      return false;
+    }
+
+    const saved = await saveQueue();
+
+    if (!saved) {
+      return false;
+    }
+
+    queueLog('🗑️ Removed from queue:', queueId);
+
+    return true;
   }
 
-  if (url.pathname.startsWith('/live/')) {
-    videoId = url.pathname.split('/live/')[1]?.split('/')[0];
+  // CLEAR QUEUE
+
+  async function clearQueue() {
+    yptQueue = [];
+
+    const saved = await saveQueue();
+
+    if (!saved) {
+      return false;
+    }
+
+    queueLog('🧹 Queue cleared');
+
+    return true;
   }
 
-  if (!videoId) {
-    return null;
+  // GET QUEUE
+
+  function getQueue() {
+    return [...yptQueue];
   }
 
-  const video =
-    document.querySelector('#movie_player video.html5-main-video') ||
-    document.querySelector('video.html5-main-video') ||
-    document.querySelector('video');
+  // PLAY QUEUED VIDEO
 
-  return {
-    videoId,
-    video,
-  };
-}
+  function playQueueItem(queueId) {
+    const item = yptQueue.find((queueItem) => queueItem.id === queueId);
 
-function getCurrentVideoTitle() {
-  const titleElement =
-    document.querySelector('h1.ytd-watch-metadata') ||
-    document.querySelector('h1.title') ||
-    document.querySelector('h1');
+    if (!item) {
+      queueWarn('⚠️ Queue item not found');
 
-  return titleElement?.textContent?.trim() || 'YouTube Video';
-}
+      return false;
+    }
 
-//  ADD VIDEO
+    window.location.href = item.url;
 
-async function addToQueue() {
-  const current = getCurrentQueueVideo();
-
-  if (!current) {
-    console.log('📋 No YouTube video detected');
-    return false;
+    return true;
   }
 
-  const alreadyExists = yptQueue.some(
-    (item) => item.videoId === current.videoId,
-  );
+  // MOVE ITEM
 
-  if (alreadyExists) {
-    console.log('📋 Video already exists in queue');
-    return false;
+  async function moveQueueItem(queueId, direction) {
+    const index = yptQueue.findIndex((item) => item.id === queueId);
+
+    if (index === -1) {
+      return null;
+    }
+
+    const newIndex = index + direction;
+
+    if (newIndex < 0 || newIndex >= yptQueue.length) {
+      return null;
+    }
+
+    [yptQueue[index], yptQueue[newIndex]] = [
+      yptQueue[newIndex],
+      yptQueue[index],
+    ];
+
+    const saved = await saveQueue();
+
+    if (!saved) {
+      queueError('❌ Failed to save reordered queue');
+
+      return null;
+    }
+
+    queueLog('🔄 Queue reordered:', yptQueue);
+
+    return [...yptQueue];
   }
 
-  const queueItem = {
-    id: crypto.randomUUID(),
-    videoId: current.videoId,
-    title: getCurrentVideoTitle(),
-    url: `https://www.youtube.com/watch?v=${current.videoId}`,
-    addedAt: Date.now(),
-  };
+  // GLOBAL API
 
-  yptQueue.push(queueItem);
-
-  await saveQueue();
-
-  console.log('📋 Added to queue:', queueItem);
-
-  return true;
-}
-
-//  REMOVE VIDEO
-
-async function removeFromQueue(queueId) {
-  const oldLength = yptQueue.length;
-
-  yptQueue = yptQueue.filter((item) => item.id !== queueId);
-
-  if (yptQueue.length === oldLength) {
-    return false;
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools !== 'object'
+  ) {
+    window.youtubePowerTools = {};
   }
 
-  await saveQueue();
+  Object.assign(window.youtubePowerTools, {
+    addToQueue,
+    removeFromQueue,
+    clearQueue,
+    getQueue,
+    playQueueItem,
+    moveQueueItem,
+  });
 
-  console.log('🗑️ Removed from queue:', queueId);
+  // INITIALIZE
 
-  return true;
-}
+  loadQueue();
 
-//  CLEAR QUEUE
-
-async function clearQueue() {
-  yptQueue = [];
-
-  await saveQueue();
-
-  console.log('🧹 Queue cleared');
-
-  return true;
-}
-
-//  GET QUEUE
-
-function getQueue() {
-  return [...yptQueue];
-}
-
-//  PLAY QUEUED VIDEO
-
-function playQueueItem(queueId) {
-  const item = yptQueue.find((queueItem) => queueItem.id === queueId);
-
-  if (!item) {
-    console.log('⚠️ Queue item not found');
-    return false;
-  }
-
-  window.location.href = item.url;
-
-  return true;
-}
-
-//  MOVE ITEM
-
-async function moveQueueItem(queueId, direction) {
-  const index = yptQueue.findIndex((item) => item.id === queueId);
-
-  if (index === -1) {
-    return null;
-  }
-
-  const newIndex = index + direction;
-
-  if (newIndex < 0 || newIndex >= yptQueue.length) {
-    return null;
-  }
-
-  [yptQueue[index], yptQueue[newIndex]] = [yptQueue[newIndex], yptQueue[index]];
-
-  const saved = await saveQueue();
-
-  if (!saved) {
-    console.error('❌ Failed to save reordered queue');
-
-    return null;
-  }
-
-  console.log('🔄 Queue reordered:', yptQueue);
-
-  return [...yptQueue];
-}
-
-//  GLOBAL API
-
-if (!window.youtubePowerTools || typeof window.youtubePowerTools !== 'object') {
-  window.youtubePowerTools = {};
-}
-
-Object.assign(window.youtubePowerTools, {
-  addToQueue,
-  removeFromQueue,
-  clearQueue,
-  getQueue,
-  playQueueItem,
-  moveQueueItem,
-});
-
-loadQueue();
-
-console.log('📋 Queue system ready');
+  queueLog('📋 Queue system ready');
+})();

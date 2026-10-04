@@ -17,6 +17,22 @@ let lastSearchFilterState = null;
 let currentShortsFilterState = null;
 
 // ============================================================
+// LOGGER
+// ============================================================
+
+function shortsLog(...args) {
+  window.youtubePowerToolsLogger?.log(...args);
+}
+
+function shortsWarn(...args) {
+  window.youtubePowerToolsLogger?.warn(...args);
+}
+
+function shortsError(...args) {
+  window.youtubePowerToolsLogger?.error(...args);
+}
+
+// ============================================================
 // SETTINGS
 // ============================================================
 
@@ -26,9 +42,9 @@ async function loadShortsCleanerSettings() {
 
     shortsCleanerEnabled = result[SHORTS_STORAGE_KEY] !== false;
 
-    console.log(`🧹 Shorts Cleaner: ${shortsCleanerEnabled ? 'ON' : 'OFF'}`);
+    shortsLog(`🧹 Shorts Cleaner: ${shortsCleanerEnabled ? 'ON' : 'OFF'}`);
   } catch (error) {
-    console.error('❌ Failed to load Shorts Cleaner settings:', error);
+    shortsError('❌ Failed to load Shorts Cleaner settings:', error);
   }
 }
 
@@ -40,7 +56,7 @@ async function setShortsCleanerEnabled(enabled) {
       [SHORTS_STORAGE_KEY]: shortsCleanerEnabled,
     });
 
-    console.log(
+    shortsLog(
       `🧹 Shorts Cleaner ${shortsCleanerEnabled ? 'enabled' : 'disabled'}`,
     );
 
@@ -50,7 +66,7 @@ async function setShortsCleanerEnabled(enabled) {
       scheduleShortsClean();
     }
   } catch (error) {
-    console.error('❌ Failed to save Shorts Cleaner setting:', error);
+    shortsError('❌ Failed to save Shorts Cleaner setting:', error);
   }
 }
 
@@ -242,7 +258,7 @@ function isShortsSearchFilter() {
   if (candidates.length === 0) {
     currentShortsFilterState = null;
 
-    console.log('⏳ Shorts filter UI not detected yet');
+    shortsLog('⏳ Shorts filter UI not detected yet');
 
     return false;
   }
@@ -265,11 +281,11 @@ function isShortsSearchFilter() {
   currentShortsFilterState = detectedState;
 
   if (detectedState === true) {
-    console.log('🟢 Shorts search filter ACTIVE');
+    shortsLog('🟢 Shorts search filter ACTIVE');
   } else if (detectedState === false) {
-    console.log('🔴 Shorts search filter NOT active');
+    shortsLog('🔴 Shorts search filter NOT active');
   } else {
-    console.log('⏳ Shorts filter state not resolved');
+    shortsLog('⏳ Shorts filter state not resolved');
   }
 
   return detectedState === true;
@@ -469,7 +485,7 @@ function hideShorts() {
   });
 
   if (hiddenCount > 0) {
-    console.log(`🧹 Hidden ${hiddenCount} Shorts element(s)`);
+    shortsLog(`🧹 Hidden ${hiddenCount} Shorts element(s)`);
   }
 }
 
@@ -491,7 +507,7 @@ function restoreHiddenShorts() {
     delete element.dataset.yptShortsHidden;
   });
 
-  console.log(`♻️ Restored ${hiddenElements.length} Shorts element(s)`);
+  shortsLog(`♻️ Restored ${hiddenElements.length} Shorts element(s)`);
 }
 
 // ============================================================
@@ -510,7 +526,7 @@ function cleanShorts() {
   if (isShortsPage()) {
     restoreHiddenShorts();
 
-    console.log('🟢 Shorts page detected - cleaner skipped');
+    shortsLog('🟢 Shorts page detected - cleaner skipped');
 
     return;
   }
@@ -524,7 +540,7 @@ function cleanShorts() {
 
     // State not ready yet.
     if (filterState === null) {
-      console.log('⏳ Waiting for YouTube search filter state...');
+      shortsLog('⏳ Waiting for YouTube search filter state...');
 
       return;
     }
@@ -533,7 +549,7 @@ function cleanShorts() {
     if (filterState === true) {
       restoreHiddenShorts();
 
-      console.log('🟢 Shorts filter active - Shorts allowed');
+      shortsLog('🟢 Shorts filter active - Shorts allowed');
 
       return;
     }
@@ -582,7 +598,7 @@ function retrySearchFilterDetection() {
 
       currentShortsFilterState = state;
 
-      console.log(
+      shortsLog(
         `✅ Search filter resolved: ${state ? 'SHORTS' : 'NORMAL SEARCH'}`,
       );
 
@@ -596,7 +612,7 @@ function retrySearchFilterDetection() {
 
       searchFilterRetryTimer = null;
 
-      console.log('⚠️ Could not resolve Shorts filter state');
+      shortsWarn('⚠️ Could not resolve Shorts filter state');
     }
   }, 250);
 }
@@ -640,7 +656,7 @@ function startShortsObserver() {
     subtree: true,
   });
 
-  console.log('👀 Shorts Cleaner MutationObserver started');
+  shortsLog('👀 Shorts Cleaner MutationObserver started');
 }
 
 // ============================================================
@@ -658,11 +674,11 @@ function handleYouTubeNavigation() {
 
   lastShortsUrl = currentUrl;
 
-  console.log('🔄 Shorts navigation detected');
+  shortsLog('🔄 Shorts navigation detected');
 
-  console.log(`📍 Old URL: ${oldUrl}`);
+  shortsLog(`📍 Old URL: ${oldUrl}`);
 
-  console.log(`📍 New URL: ${currentUrl}`);
+  shortsLog(`📍 New URL: ${currentUrl}`);
 
   // Reset search state.
   currentShortsFilterState = null;
@@ -736,7 +752,7 @@ function patchHistoryNavigation() {
     setTimeout(handleYouTubeNavigation, 50);
   });
 
-  console.log('🧭 Shorts navigation hooks installed');
+  shortsLog('🧭 Shorts navigation hooks installed');
 }
 
 // ============================================================
@@ -752,7 +768,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
   shortsCleanerEnabled = newValue !== false;
 
-  console.log(
+  shortsLog(
     `🧹 Shorts Cleaner changed: ${shortsCleanerEnabled ? 'ON' : 'OFF'}`,
   );
 
@@ -770,7 +786,7 @@ chrome.runtime.onMessage.addListener((message) => {
 
   shortsCleanerEnabled = Boolean(message.enabled);
 
-  console.log(
+  shortsLog(
     `🧹 Shorts Cleaner ${
       shortsCleanerEnabled ? 'enabled' : 'disabled'
     } from popup`,
@@ -826,5 +842,5 @@ window.youtubePowerTools = {
     cleanShorts();
   }, 500);
 
-  console.log('🧹 YouTube Power Tools - Shorts Cleaner loaded');
+  shortsLog('🧹 YouTube Power Tools - Shorts Cleaner loaded');
 })();

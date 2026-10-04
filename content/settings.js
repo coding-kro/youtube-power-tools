@@ -4,6 +4,9 @@
   const DEFAULT_SETTINGS = {
     enabled: true,
 
+    // Development / debugging
+    debug: false,
+
     playback: {
       rememberSpeed: true,
       rememberPosition: true,
@@ -67,26 +70,30 @@
     return result;
   }
 
+  function updateDebugState(settings) {
+    window.youtubePowerToolsDebug = settings?.debug === true;
+  }
+
   async function getSettings() {
     const result = await chrome.storage.local.get(STORAGE_KEY);
 
-    return mergeSettings(
-      DEFAULT_SETTINGS,
-      result[STORAGE_KEY],
-    );
+    const settings = mergeSettings(DEFAULT_SETTINGS, result[STORAGE_KEY]);
+
+    updateDebugState(settings);
+
+    return settings;
   }
 
   async function saveSettings(updates) {
     const current = await getSettings();
 
-    const updated = mergeSettings(
-      current,
-      updates,
-    );
+    const updated = mergeSettings(current, updates);
 
     await chrome.storage.local.set({
       [STORAGE_KEY]: updated,
     });
+
+    updateDebugState(updated);
 
     window.dispatchEvent(
       new CustomEvent('ypt-settings-changed', {
@@ -105,10 +112,7 @@
     let target = current;
 
     for (let i = 0; i < parts.length - 1; i++) {
-      if (
-        !target[parts[i]] ||
-        typeof target[parts[i]] !== 'object'
-      ) {
+      if (!target[parts[i]] || typeof target[parts[i]] !== 'object') {
         target[parts[i]] = {};
       }
 
@@ -120,6 +124,8 @@
     await chrome.storage.local.set({
       [STORAGE_KEY]: current,
     });
+
+    updateDebugState(current);
 
     window.dispatchEvent(
       new CustomEvent('ypt-settings-changed', {
@@ -136,6 +142,8 @@
     await chrome.storage.local.set({
       [STORAGE_KEY]: defaults,
     });
+
+    updateDebugState(defaults);
 
     window.dispatchEvent(
       new CustomEvent('ypt-settings-changed', {
@@ -165,5 +173,15 @@
     getDefaultSettings,
   });
 
-  console.log('⚙️ [YPT Settings] Loaded');
+  // Initialize debug state
+  getSettings()
+    .then(() => {
+      window.youtubePowerToolsLogger?.log('⚙️ [YPT Settings] Loaded');
+    })
+    .catch((error) => {
+      window.youtubePowerToolsLogger?.error(
+        '❌ [YPT Settings] Failed to initialize:',
+        error,
+      );
+    });
 })();

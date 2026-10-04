@@ -1,3 +1,8 @@
+// ============================================================
+// YouTube Power Tools - UI Controls
+// Day 14
+// ============================================================
+
 const UI_CONTROLS_STORAGE_KEY = 'uiControlsSettings';
 
 const DEFAULT_UI_SETTINGS = {
@@ -14,7 +19,25 @@ let uiControlsSettings = {
 
 let uiCleanTimer = null;
 
+// ============================================================
+// LOGGER
+// ============================================================
+
+function uiControlsLog(...args) {
+  window.youtubePowerToolsLogger?.log(...args);
+}
+
+function uiControlsWarn(...args) {
+  window.youtubePowerToolsLogger?.warn(...args);
+}
+
+function uiControlsError(...args) {
+  window.youtubePowerToolsLogger?.error(...args);
+}
+
+// ============================================================
 // LOAD SETTINGS
+// ============================================================
 
 async function loadUIControlsSettings() {
   try {
@@ -25,13 +48,15 @@ async function loadUIControlsSettings() {
       ...(result[UI_CONTROLS_STORAGE_KEY] || {}),
     };
 
-    console.log('💬 UI Controls settings loaded:', uiControlsSettings);
+    uiControlsLog('💬 UI Controls settings loaded:', uiControlsSettings);
   } catch (error) {
-    console.error('❌ Failed to load UI Controls settings:', error);
+    uiControlsError('❌ Failed to load UI Controls settings:', error);
   }
 }
 
+// ============================================================
 // SAVE SETTINGS
+// ============================================================
 
 async function saveUIControlsSettings() {
   try {
@@ -39,17 +64,19 @@ async function saveUIControlsSettings() {
       [UI_CONTROLS_STORAGE_KEY]: uiControlsSettings,
     });
 
-    console.log('💾 UI Controls settings saved:', uiControlsSettings);
+    uiControlsLog('💾 UI Controls settings saved:', uiControlsSettings);
   } catch (error) {
-    console.error('❌ Failed to save UI Controls settings:', error);
+    uiControlsError('❌ Failed to save UI Controls settings:', error);
   }
 }
 
+// ============================================================
 // SETTING UPDATE
+// ============================================================
 
 async function setUIControl(control, enabled) {
   if (!Object.prototype.hasOwnProperty.call(DEFAULT_UI_SETTINGS, control)) {
-    console.warn(`⚠️ Unknown UI control: ${control}`);
+    uiControlsWarn(`⚠️ Unknown UI control: ${control}`);
 
     return;
   }
@@ -61,7 +88,9 @@ async function setUIControl(control, enabled) {
   applyUIControls();
 }
 
+// ============================================================
 // GET SETTINGS
+// ============================================================
 
 function getUIControlsSettings() {
   return {
@@ -69,16 +98,22 @@ function getUIControlsSettings() {
   };
 }
 
+// ============================================================
 // WATCH PAGE
+// ============================================================
 
 function isWatchPage() {
   return window.location.pathname === '/watch';
 }
 
+// ============================================================
 // HIDE ELEMENT
+// ============================================================
 
 function hideUIElement(element) {
-  if (!element) return;
+  if (!element) {
+    return;
+  }
 
   if (element.dataset.yptUIHidden === 'true') {
     return;
@@ -88,10 +123,14 @@ function hideUIElement(element) {
   element.style.display = 'none';
 }
 
+// ============================================================
 // RESTORE ELEMENT
+// ============================================================
 
 function restoreUIElement(element) {
-  if (!element) return;
+  if (!element) {
+    return;
+  }
 
   if (element.dataset.yptUIHidden !== 'true') {
     return;
@@ -102,7 +141,9 @@ function restoreUIElement(element) {
   delete element.dataset.yptUIHidden;
 }
 
+// ============================================================
 // RESTORE EVERYTHING
+// ============================================================
 
 function restoreAllUIControls() {
   const hiddenElements = document.querySelectorAll(
@@ -112,7 +153,9 @@ function restoreAllUIControls() {
   hiddenElements.forEach(restoreUIElement);
 }
 
+// ============================================================
 // COMMENTS
+// ============================================================
 
 function handleComments() {
   const elements = document.querySelectorAll('ytd-comments#comments');
@@ -126,7 +169,9 @@ function handleComments() {
   });
 }
 
+// ============================================================
 // DESCRIPTION
+// ============================================================
 
 function handleDescription() {
   const selectors = [
@@ -146,7 +191,9 @@ function handleDescription() {
   });
 }
 
+// ============================================================
 // TRANSCRIPT
+// ============================================================
 
 function handleTranscript() {
   const selectors = [
@@ -166,7 +213,9 @@ function handleTranscript() {
   });
 }
 
+// ============================================================
 // LIVE CHAT
+// ============================================================
 
 function handleLiveChat() {
   const selectors = ['ytd-live-chat-frame', '#chat'];
@@ -182,7 +231,9 @@ function handleLiveChat() {
   });
 }
 
+// ============================================================
 // VIDEO DETAILS
+// ============================================================
 
 function handleVideoDetails() {
   const selectors = ['ytd-watch-metadata', '#above-the-fold'];
@@ -198,7 +249,9 @@ function handleVideoDetails() {
   });
 }
 
+// ============================================================
 // APPLY CONTROLS
+// ============================================================
 
 function applyUIControls() {
   if (!isWatchPage()) {
@@ -213,7 +266,9 @@ function applyUIControls() {
   handleVideoDetails();
 }
 
+// ============================================================
 // SCHEDULE
+// ============================================================
 
 function scheduleUIControls() {
   if (uiCleanTimer) {
@@ -227,7 +282,9 @@ function scheduleUIControls() {
   }, 200);
 }
 
+// ============================================================
 // MUTATION OBSERVER
+// ============================================================
 
 const uiControlsObserver = new MutationObserver(() => {
   scheduleUIControls();
@@ -239,10 +296,12 @@ function startUIControlsObserver() {
     subtree: true,
   });
 
-  console.log('👀 UI Controls MutationObserver started');
+  uiControlsLog('👀 UI Controls MutationObserver started');
 }
 
+// ============================================================
 // SPA NAVIGATION
+// ============================================================
 
 let lastUIControlsUrl = window.location.href;
 
@@ -255,7 +314,7 @@ function handleUIControlsNavigation() {
 
   lastUIControlsUrl = currentUrl;
 
-  console.log('🔄 UI Controls navigation:', currentUrl);
+  uiControlsLog('🔄 UI Controls navigation:', currentUrl);
 
   restoreAllUIControls();
 
@@ -291,10 +350,12 @@ function patchUIControlsNavigation() {
     setTimeout(handleUIControlsNavigation, 50);
   });
 
-  console.log('🧭 UI Controls navigation hooks installed');
+  uiControlsLog('🧭 UI Controls navigation hooks installed');
 }
 
+// ============================================================
 // STORAGE SYNC
+// ============================================================
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local' || !changes[UI_CONTROLS_STORAGE_KEY]) {
@@ -306,36 +367,38 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     ...(changes[UI_CONTROLS_STORAGE_KEY].newValue || {}),
   };
 
-  console.log('💬 UI Controls changed:', uiControlsSettings);
+  uiControlsLog('💬 UI Controls changed:', uiControlsSettings);
 
   applyUIControls();
 });
 
+// ============================================================
 // PUBLIC API
+// ============================================================
 
 window.youtubePowerTools = {
   ...(window.youtubePowerTools || {}),
 
   setUIControl,
-
   getUIControlsSettings,
-
   applyUIControls,
-
   restoreAllUIControls,
 };
 
+// ============================================================
 // INITIALIZE
+// ============================================================
 
 (async function initUIControls() {
   await loadUIControlsSettings();
 
   patchUIControlsNavigation();
+
   startUIControlsObserver();
 
   setTimeout(() => {
     applyUIControls();
   }, 500);
 
-  console.log('💬 YouTube Power Tools - UI Controls loaded');
+  uiControlsLog('💬 YouTube Power Tools - UI Controls loaded');
 })();

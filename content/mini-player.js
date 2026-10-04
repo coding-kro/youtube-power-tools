@@ -1,9 +1,23 @@
-// YouTube Power Tools
+// YouTube Power Tools - Mini + Floating Player
 
 (() => {
   'use strict';
 
-  console.log('YouTube Power Tools Mini + Floating Player loaded');
+  // LOGGER
+
+  function miniLog(...args) {
+    window.youtubePowerToolsLogger?.log(...args);
+  }
+
+  function miniWarn(...args) {
+    window.youtubePowerToolsLogger?.warn(...args);
+  }
+
+  function miniError(...args) {
+    window.youtubePowerToolsLogger?.error(...args);
+  }
+
+  miniLog('YouTube Power Tools Mini + Floating Player loaded');
 
   // DEFAULT WINDOW SETTINGS
 
@@ -215,7 +229,6 @@
 
     html.innerHTML = `
       <head>
-
         <meta charset="UTF-8">
 
         <title>
@@ -225,11 +238,9 @@
         <style>
           ${getMiniPlayerCSS()}
         </style>
-
       </head>
 
       <body>
-
         <div id="ypt-mini-root">
 
           <!-- Floating Header -->
@@ -302,9 +313,7 @@
               ▶
             </button>
 
-            <div
-              id="ypt-mini-progress-container"
-            >
+            <div id="ypt-mini-progress-container">
 
               <input
                 id="ypt-mini-progress"
@@ -346,7 +355,6 @@
           </div>
 
         </div>
-
       </body>
     `;
 
@@ -647,7 +655,7 @@
       );
     }
 
-    return `${minutes}:` + `${String(secs).padStart(2, '0')}`;
+    return `${minutes}:${String(secs).padStart(2, '0')}`;
   }
 
   // UPDATE PLAY BUTTON
@@ -890,7 +898,7 @@
         miniWindow.resizeTo(newWidth, newHeight);
       }
     } catch (error) {
-      console.warn('[YPT Mini Player] Resize failed:', error);
+      miniWarn('[YPT Mini Player] Resize failed:', error);
     }
   }
 
@@ -938,6 +946,7 @@
 
     if (!nextVideo) {
       showLoading('Waiting for YouTube video...');
+
       return false;
     }
 
@@ -1061,14 +1070,14 @@
         miniVideo.play().catch(() => {});
       }
 
-      console.log(
+      miniLog(
         '[YPT Mini Player] Connected to video:',
         getCurrentVideoId() || nextVideo.currentSrc || 'unknown',
       );
 
       return true;
     } catch (error) {
-      console.error('[YPT Mini Player] Connect failed:', error);
+      miniError('[YPT Mini Player] Connect failed:', error);
 
       showLoading('Unable to connect to this video');
 
@@ -1247,7 +1256,7 @@
     miniVideo.addEventListener('playing', hideLoading);
 
     miniVideo.addEventListener('error', () => {
-      console.warn('[YPT Mini Player] Mini video stream error');
+      miniWarn('[YPT Mini Player] Mini video stream error');
 
       showLoading('Reconnecting video...');
 
@@ -1263,7 +1272,7 @@
 
   async function openMiniPlayer() {
     if (!isMiniPlayerSupported()) {
-      console.warn(
+      miniWarn(
         '[YPT Mini Player] Document Picture-in-Picture is not supported.',
       );
 
@@ -1277,13 +1286,13 @@
     const video = getYouTubeVideo();
 
     if (!video) {
-      console.warn('[YPT Mini Player] YouTube video not found.');
+      miniWarn('[YPT Mini Player] YouTube video not found.');
 
       return false;
     }
 
     if (typeof video.captureStream !== 'function') {
-      console.error('[YPT Mini Player] captureStream() unavailable.');
+      miniError('[YPT Mini Player] captureStream() unavailable.');
 
       return false;
     }
@@ -1320,11 +1329,11 @@
 
       await syncMiniVideo();
 
-      console.log('[YPT Mini Player] Mini + Floating Player opened');
+      miniLog('[YPT Mini Player] Mini + Floating Player opened');
 
       return true;
     } catch (error) {
-      console.error('[YPT Mini Player] Failed to open:', error);
+      miniError('[YPT Mini Player] Failed to open:', error);
 
       showOriginalPlayer();
 
@@ -1375,7 +1384,7 @@
 
     sourcePageUrl = '';
 
-    console.log('[YPT Mini Player] Closed');
+    miniLog('[YPT Mini Player] Closed');
   }
 
   // HANDLE WINDOW CLOSED
@@ -1476,8 +1485,9 @@
      * element while changing the actual
      * video source.
      */
+
     if (elementChanged || signatureChanged || pageChanged || videoIdChanged) {
-      console.log('[YPT Mini Player] Video change detected.', {
+      miniLog('[YPT Mini Player] Video change detected.', {
         elementChanged,
         signatureChanged,
         pageChanged,
@@ -1596,7 +1606,7 @@
           });
         })
         .catch((error) => {
-          console.error('[YPT Mini Player] Toggle error:', error);
+          miniError('[YPT Mini Player] Toggle error:', error);
 
           sendResponse({
             success: false,
@@ -1632,7 +1642,7 @@
 
     monitorInterval = setInterval(monitorYouTubeVideo, MONITOR_INTERVAL);
 
-    console.log('YouTube Power Tools Mini + Floating Player ready');
+    miniLog('YouTube Power Tools Mini + Floating Player ready');
   }
 
   initialize();

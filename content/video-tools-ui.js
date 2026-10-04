@@ -1,4 +1,4 @@
-console.log('🎨 Video tools UI loaded!');
+window.youtubePowerToolsLogger?.log('🎨 Video tools UI loaded!');
 
 let videoToolsPanel = null;
 let videoToolsPlayer = null;
@@ -23,15 +23,12 @@ function createSlider({ label, min, max, step, value, formatValue, onChange }) {
   const labelElement = document.createElement('span');
 
   labelElement.className = 'ypt-video-tool-label';
-
   labelElement.textContent = label;
 
   const slider = document.createElement('input');
 
   slider.type = 'range';
-
   slider.className = 'ypt-video-tool-slider';
-
   slider.min = min;
   slider.max = max;
   slider.step = step;
@@ -40,7 +37,6 @@ function createSlider({ label, min, max, step, value, formatValue, onChange }) {
   const valueElement = document.createElement('span');
 
   valueElement.className = 'ypt-video-tool-value';
-
   valueElement.textContent = formatValue(value);
 
   slider.addEventListener('input', () => {
@@ -95,7 +91,6 @@ function createVideoToolsPanel() {
   const title = document.createElement('div');
 
   title.className = 'ypt-video-tools-title';
-
   title.textContent = '🎨 Video Tools';
 
   panel.appendChild(title);
@@ -106,7 +101,6 @@ function createVideoToolsPanel() {
 
   const zoom = createSlider({
     label: 'Zoom',
-
     min: 1,
     max: 2,
     step: 0.1,
@@ -127,7 +121,6 @@ function createVideoToolsPanel() {
 
   const brightness = createSlider({
     label: 'Brightness',
-
     min: 50,
     max: 200,
     step: 5,
@@ -148,7 +141,6 @@ function createVideoToolsPanel() {
 
   const contrast = createSlider({
     label: 'Contrast',
-
     min: 50,
     max: 200,
     step: 5,
@@ -169,7 +161,6 @@ function createVideoToolsPanel() {
 
   const saturation = createSlider({
     label: 'Saturation',
-
     min: 0,
     max: 200,
     step: 5,
@@ -190,7 +181,6 @@ function createVideoToolsPanel() {
 
   const grayscale = createSlider({
     label: 'Grayscale',
-
     min: 0,
     max: 100,
     step: 5,
@@ -212,9 +202,7 @@ function createVideoToolsPanel() {
   const resetButton = document.createElement('button');
 
   resetButton.type = 'button';
-
   resetButton.className = 'ypt-video-tools-reset';
-
   resetButton.textContent = '↺ Reset';
 
   resetButton.addEventListener('click', () => {
@@ -256,7 +244,7 @@ function createVideoToolsPanel() {
   videoToolsPanel = panel;
   videoToolsPlayer = player;
 
-  console.log('🎨 Video tools panel created');
+  window.youtubePowerToolsLogger?.log('🎨 Video tools panel created');
 
   return panel;
 }
@@ -298,4 +286,4 @@ if (document.readyState === 'loading') {
   startVideoToolsUI();
 }
 
-console.log('🎨 Video tools UI started!');
+window.youtubePowerToolsLogger?.log('🎨 Video tools UI started!');

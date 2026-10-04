@@ -1,4 +1,6 @@
-console.log('📸 YouTube Power Tools screenshot engine loaded!');
+window.youtubePowerToolsLogger?.log(
+  '📸 YouTube Power Tools screenshot engine loaded!',
+);
 
 function getScreenshotVideo() {
   return document.querySelector('video');
@@ -8,12 +10,14 @@ function captureScreenshot() {
   const video = getScreenshotVideo();
 
   if (!video) {
-    console.log('❌ No video found');
+    window.youtubePowerToolsLogger?.warn('❌ No video found');
     return;
   }
 
   if (!video.videoWidth || !video.videoHeight) {
-    console.log('⚠️ Video dimensions are not available yet');
+    window.youtubePowerToolsLogger?.warn(
+      '⚠️ Video dimensions are not available yet',
+    );
     return;
   }
 
@@ -25,7 +29,7 @@ function captureScreenshot() {
   const context = canvas.getContext('2d');
 
   if (!context) {
-    console.log('❌ Unable to create canvas context');
+    window.youtubePowerToolsLogger?.error('❌ Unable to create canvas context');
     return;
   }
 
@@ -33,7 +37,7 @@ function captureScreenshot() {
 
   canvas.toBlob((blob) => {
     if (!blob) {
-      console.log('❌ Failed to create screenshot');
+      window.youtubePowerToolsLogger?.error('❌ Failed to create screenshot');
       return;
     }
 
@@ -45,12 +49,14 @@ function captureScreenshot() {
     link.download = `youtube-screenshot-${Date.now()}.png`;
 
     document.body.appendChild(link);
+
     link.click();
+
     link.remove();
 
     URL.revokeObjectURL(url);
 
-    console.log('📸 Screenshot captured successfully');
+    window.youtubePowerToolsLogger?.log('📸 Screenshot captured successfully');
   }, 'image/png');
 }
 
@@ -59,4 +65,4 @@ window.youtubePowerTools = {
   captureScreenshot,
 };
 
-console.log('📸 Screenshot engine ready!');
+window.youtubePowerToolsLogger?.log('📸 Screenshot engine ready!');

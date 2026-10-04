@@ -1,6 +1,20 @@
 (() => {
   'use strict';
 
+  // LOGGER
+
+  function smartResumeLog(...args) {
+    window.youtubePowerToolsLogger?.log(...args);
+  }
+
+  function smartResumeWarn(...args) {
+    window.youtubePowerToolsLogger?.warn(...args);
+  }
+
+  function smartResumeError(...args) {
+    window.youtubePowerToolsLogger?.error(...args);
+  }
+
   const STORAGE_KEY = 'smartResumePositions';
 
   const MIN_RESUME_TIME = 5;
@@ -75,7 +89,7 @@
 
       return {};
     } catch (error) {
-      console.warn('[YPT Smart Resume] Storage read failed:', error);
+      smartResumeWarn('[YPT Smart Resume] Storage read failed:', error);
 
       return {};
     }
@@ -133,7 +147,7 @@
         });
       }
     } catch (error) {
-      console.warn('[YPT Smart Resume] Storage save failed:', error);
+      smartResumeWarn('[YPT Smart Resume] Storage save failed:', error);
     }
   }
 
@@ -164,7 +178,6 @@
     const videoId = currentVideoId;
 
     // Never restore the same video more than once.
-
     if (restoredVideoId === videoId && restoredVideoElement === video) {
       return;
     }
@@ -172,16 +185,19 @@
     // Video metadata is not ready yet.
     if (!Number.isFinite(video.duration) || video.duration <= 0) {
       scheduleRestoreRetry();
+
       return;
     }
 
     try {
       const positions = await getPositions();
+
       const saved = positions[videoId];
 
       // No saved position.
       if (!saved || !Number.isFinite(saved.time)) {
         markAsRestored(videoId, video);
+
         return;
       }
 
@@ -190,12 +206,14 @@
       // Too close to beginning.
       if (savedTime <= MIN_RESUME_TIME) {
         markAsRestored(videoId, video);
+
         return;
       }
 
       // Already basically finished.
       if (savedTime >= video.duration - END_BUFFER) {
         markAsRestored(videoId, video);
+
         return;
       }
 
@@ -203,6 +221,7 @@
 
       if (resumeTime <= 0) {
         markAsRestored(videoId, video);
+
         return;
       }
 
@@ -213,9 +232,9 @@
 
       video.currentTime = resumeTime;
 
-      console.log(`[YPT Smart Resume] Resumed at ${formatTime(resumeTime)}`);
+      smartResumeLog(`[YPT Smart Resume] Resumed at ${formatTime(resumeTime)}`);
     } catch (error) {
-      console.warn('[YPT Smart Resume] Restore failed:', error);
+      smartResumeWarn('[YPT Smart Resume] Restore failed:', error);
     }
   }
 
@@ -229,6 +248,7 @@
 
     if (restoreTimer) {
       clearTimeout(restoreTimer);
+
       restoreTimer = null;
     }
   }
@@ -266,7 +286,7 @@
 
     const remainingSeconds = totalSeconds % 60;
 
-    return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+    return `${minutes}:` + `${String(remainingSeconds).padStart(2, '0')}`;
   }
 
   // SAVE TIMER
@@ -327,9 +347,9 @@
         [STORAGE_KEY]: positions,
       });
 
-      console.log(`[YPT Smart Resume] Cleared completed video: ${videoId}`);
+      smartResumeLog(`[YPT Smart Resume] Cleared completed video: ${videoId}`);
     } catch (error) {
-      console.warn('[YPT Smart Resume] Could not clear position:', error);
+      smartResumeWarn('[YPT Smart Resume] Could not clear position:', error);
     }
   }
 
@@ -366,7 +386,6 @@
     }
 
     // Save previous video before switching.
-
     if (currentVideo && currentVideoId) {
       await saveCurrentPosition();
     }
@@ -375,11 +394,13 @@
 
     if (restoreTimer) {
       clearTimeout(restoreTimer);
+
       restoreTimer = null;
     }
 
     if (saveTimer) {
       clearTimeout(saveTimer);
+
       saveTimer = null;
     }
 
@@ -448,6 +469,7 @@
       const result = originalPushState.apply(this, args);
 
       setTimeout(checkVideo, 300);
+
       setTimeout(checkVideo, 1000);
 
       return result;
@@ -457,6 +479,7 @@
       const result = originalReplaceState.apply(this, args);
 
       setTimeout(checkVideo, 300);
+
       setTimeout(checkVideo, 1000);
 
       return result;
@@ -464,11 +487,13 @@
 
     window.addEventListener('popstate', () => {
       setTimeout(checkVideo, 300);
+
       setTimeout(checkVideo, 1000);
     });
 
     document.addEventListener('yt-navigate-finish', () => {
       setTimeout(checkVideo, 300);
+
       setTimeout(checkVideo, 1000);
     });
   }
@@ -515,7 +540,7 @@
   // INITIALIZE
 
   function initialize() {
-    console.log('[YPT Smart Resume] Loaded');
+    smartResumeLog('[YPT Smart Resume] Loaded');
 
     hookNavigation();
 

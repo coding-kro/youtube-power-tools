@@ -1,4 +1,6 @@
-console.log('🎨 YouTube Power Tools video tools loaded!');
+window.youtubePowerToolsLogger?.log(
+  '🎨 YouTube Power Tools video tools loaded!',
+);
 
 // =================================
 // VIDEO TOOL CONFIG
@@ -54,7 +56,9 @@ function applyVideoEffects() {
   const video = getVideoElement();
 
   if (!video) {
-    console.log('❌ No video found');
+    window.youtubePowerToolsLogger?.warn(
+      '❌ No video found',
+    );
     return;
   }
 
@@ -71,9 +75,12 @@ function applyVideoEffects() {
 
   video.style.transformOrigin = 'center center';
 
-  console.log('🎨 Video effects applied', {
-    ...videoToolState,
-  });
+  window.youtubePowerToolsLogger?.log(
+    '🎨 Video effects applied',
+    {
+      ...videoToolState,
+    },
+  );
 }
 
 // =================================
@@ -97,7 +104,9 @@ function setZoom(value) {
 
   applyVideoEffects();
 
-  console.log(`🔍 Zoom: ${videoToolState.zoom.toFixed(1)}x`);
+  window.youtubePowerToolsLogger?.log(
+    `🔍 Zoom: ${videoToolState.zoom.toFixed(1)}x`,
+  );
 }
 
 // =================================
@@ -105,7 +114,10 @@ function setZoom(value) {
 // =================================
 
 function increaseZoom() {
-  setZoom(videoToolState.zoom + VIDEO_TOOL_CONFIG.zoomStep);
+  setZoom(
+    videoToolState.zoom +
+      VIDEO_TOOL_CONFIG.zoomStep,
+  );
 }
 
 // =================================
@@ -113,7 +125,10 @@ function increaseZoom() {
 // =================================
 
 function decreaseZoom() {
-  setZoom(videoToolState.zoom - VIDEO_TOOL_CONFIG.zoomStep);
+  setZoom(
+    videoToolState.zoom -
+      VIDEO_TOOL_CONFIG.zoomStep,
+  );
 }
 
 // =================================
@@ -129,7 +144,11 @@ function setBrightness(value) {
 
   applyVideoEffects();
 
-  console.log(`☀️ Brightness: ${Math.round(videoToolState.brightness * 100)}%`);
+  window.youtubePowerToolsLogger?.log(
+    `☀️ Brightness: ${Math.round(
+      videoToolState.brightness * 100,
+    )}%`,
+  );
 }
 
 // =================================
@@ -145,7 +164,11 @@ function setContrast(value) {
 
   applyVideoEffects();
 
-  console.log(`🌓 Contrast: ${Math.round(videoToolState.contrast * 100)}%`);
+  window.youtubePowerToolsLogger?.log(
+    `🌓 Contrast: ${Math.round(
+      videoToolState.contrast * 100,
+    )}%`,
+  );
 }
 
 // =================================
@@ -161,7 +184,11 @@ function setSaturation(value) {
 
   applyVideoEffects();
 
-  console.log(`🌈 Saturation: ${Math.round(videoToolState.saturation * 100)}%`);
+  window.youtubePowerToolsLogger?.log(
+    `🌈 Saturation: ${Math.round(
+      videoToolState.saturation * 100,
+    )}%`,
+  );
 }
 
 // =================================
@@ -177,7 +204,11 @@ function setGrayscale(value) {
 
   applyVideoEffects();
 
-  console.log(`⚫ Grayscale: ${Math.round(videoToolState.grayscale * 100)}%`);
+  window.youtubePowerToolsLogger?.log(
+    `⚫ Grayscale: ${Math.round(
+      videoToolState.grayscale * 100,
+    )}%`,
+  );
 }
 
 // =================================
@@ -195,7 +226,9 @@ function resetVideoEffects() {
 
   applyVideoEffects();
 
-  console.log('🔄 Video effects reset');
+  window.youtubePowerToolsLogger?.log(
+    '🔄 Video effects reset',
+  );
 }
 
 // =================================
@@ -208,13 +241,13 @@ window.youtubePowerTools = {
   setZoom,
   increaseZoom,
   decreaseZoom,
-
   setBrightness,
   setContrast,
   setSaturation,
   setGrayscale,
-
   resetVideoEffects,
 };
 
-console.log('🎨 Video tools engine ready!');
+window.youtubePowerToolsLogger?.log(
+  '🎨 Video tools engine ready!',
+);

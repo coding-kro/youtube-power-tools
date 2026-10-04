@@ -19,6 +19,7 @@
       "css": ["content/controls.css", "content/video-tools.css"],
 
       "js": [
+        "content/logger.js",
         "content/settings.js",
         "content/screenshot.js",
         "content/timestamp.js",

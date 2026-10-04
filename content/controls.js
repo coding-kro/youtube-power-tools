@@ -1,4 +1,4 @@
-console.log('🎛️ YouTube Power Tools controls loaded!');
+window.youtubePowerToolsLogger?.log('🎛️ YouTube Power Tools controls loaded!');
 
 let yptControls = null;
 let yptCurrentPlayer = null;
@@ -18,6 +18,7 @@ let yptCurrentVideo = null;
 
 const YPT_DEFAULT_SETTINGS = {
   enabled: true,
+
   playback: {
     rememberSpeed: true,
     rememberPosition: true,
@@ -26,11 +27,13 @@ const YPT_DEFAULT_SETTINGS = {
     seekBackward: 10,
     autoResume: true,
   },
+
   interface: {
     controlBar: true,
     tooltips: true,
     compactControls: false,
   },
+
   tools: {
     screenshots: true,
     bookmarks: true,
@@ -97,7 +100,11 @@ async function loadYPTSettings() {
       );
     }
   } catch (error) {
-    console.error('❌ Failed to load YPT settings:', error);
+    window.youtubePowerToolsLogger?.error(
+      '❌ Failed to load YPT settings:',
+      error,
+    );
+
     yptSettings = cloneDefaultSettings();
   }
 
@@ -114,10 +121,11 @@ function getCurrentSettings() {
 
 function getConfiguredDefaultSpeed() {
   const rawSpeed = getCurrentSettings()?.playback?.defaultSpeed;
+
   const speed = Number(rawSpeed);
 
   if (!Number.isFinite(speed)) {
-    console.warn(
+    window.youtubePowerToolsLogger?.warn(
       '⚠️ Invalid configured default speed:',
       rawSpeed,
       '→ using 1x',
@@ -153,11 +161,14 @@ function applyDefaultSpeed(video = null) {
   try {
     targetVideo.playbackRate = speed;
 
-    console.log(`⚡ Default speed applied: ${speed}x`);
+    window.youtubePowerToolsLogger?.log(`⚡ Default speed applied: ${speed}x`);
 
     updateSpeedDisplay();
   } catch (error) {
-    console.warn('⚠️ Unable to apply default speed:', error);
+    window.youtubePowerToolsLogger?.warn(
+      '⚠️ Unable to apply default speed:',
+      error,
+    );
   }
 }
 
@@ -317,7 +328,10 @@ function observeSettingsChanges() {
 
     yptSettings = mergeSettings(YPT_DEFAULT_SETTINGS, newSettings);
 
-    console.log('⚙️ Settings updated from popup:', yptSettings);
+    window.youtubePowerToolsLogger?.log(
+      '⚙️ Settings updated from popup:',
+      yptSettings,
+    );
 
     // Apply visibility, compact layout, and tool settings.
     applySettingsToUI();
@@ -332,7 +346,7 @@ function observeSettingsChanges() {
     }
   });
 
-  console.log('👂 Settings change listener started');
+  window.youtubePowerToolsLogger?.log('👂 Settings change listener started');
 }
 
 // PLAYER
@@ -347,8 +361,11 @@ function createButton(text, tooltip, className = '') {
   const button = document.createElement('button');
 
   button.type = 'button';
+
   button.className = `ypt-control-button ${className}`;
+
   button.textContent = text;
+
   button.dataset.tooltip = tooltip;
   button.title = tooltip;
 
@@ -423,7 +440,9 @@ function createControlBar() {
   const speedDisplay = document.createElement('span');
 
   speedDisplay.className = 'ypt-speed-display';
+
   speedDisplay.textContent = '1x';
+
   speedDisplay.dataset.tooltip = 'Current playback speed';
 
   // SPEED UP
@@ -441,7 +460,6 @@ function createControlBar() {
   });
 
   // RESET SPEED
-  // Reset to the configured default speed, not hard-coded 1x.
 
   const speedReset = createButton('1×', 'Reset to default speed');
 
@@ -452,21 +470,26 @@ function createControlBar() {
         typeof window.youtubePowerTools.resetSpeed === 'function'
       ) {
         await window.youtubePowerTools.resetSpeed();
+
         updateSpeedDisplay();
 
-        console.log('✅ Speed reset to configured default');
+        window.youtubePowerToolsLogger?.log(
+          '✅ Speed reset to configured default',
+        );
+
         return;
       }
 
-      console.warn('⚠️ resetSpeed API unavailable');
+      window.youtubePowerToolsLogger?.warn('⚠️ resetSpeed API unavailable');
     } catch (error) {
-      console.error('❌ Failed to reset speed:', error);
+      window.youtubePowerToolsLogger?.error('❌ Failed to reset speed:', error);
     }
   });
 
   // LOOP
 
   const separator1 = document.createElement('span');
+
   separator1.className = 'ypt-separator';
 
   const loopA = createButton('A', 'Set loop start', 'ypt-loop-button');
@@ -477,6 +500,7 @@ function createControlBar() {
       typeof window.youtubePowerTools.setLoopStart === 'function'
     ) {
       window.youtubePowerTools.setLoopStart();
+
       loopA.classList.add('a-set');
     }
   });
@@ -489,6 +513,7 @@ function createControlBar() {
       typeof window.youtubePowerTools.setLoopEnd === 'function'
     ) {
       window.youtubePowerTools.setLoopEnd();
+
       loopB.classList.add('b-set');
     }
   });
@@ -510,6 +535,7 @@ function createControlBar() {
   // FRAME CONTROLS
 
   const separator2 = document.createElement('span');
+
   separator2.className = 'ypt-separator';
 
   const previousFrame = createButton('‹', 'Previous frame');
@@ -537,6 +563,7 @@ function createControlBar() {
   // SCREENSHOT
 
   const separator3 = document.createElement('span');
+
   separator3.className = 'ypt-separator';
 
   const screenshotButton = createButton(
@@ -591,7 +618,10 @@ function createControlBar() {
     }
 
     if (!panel) {
-      console.warn('⚠️ Unable to create video tools panel');
+      window.youtubePowerToolsLogger?.warn(
+        '⚠️ Unable to create video tools panel',
+      );
+
       return;
     }
 
@@ -656,7 +686,7 @@ function createControlBar() {
   applySettingsToUI();
   updateSpeedDisplay();
 
-  console.log('🎛️ Custom control bar created');
+  window.youtubePowerToolsLogger?.log('🎛️ Custom control bar created');
 
   return bar;
 }
@@ -702,16 +732,24 @@ function createBookmarkPanel() {
 
   panel.innerHTML = `
     <div class="ypt-bookmark-header">
-      <div class="ypt-bookmark-title">🔖 Bookmarks</div>
+      <div class="ypt-bookmark-title">
+        🔖 Bookmarks
+      </div>
+
       <button
         type="button"
         class="ypt-bookmark-close"
         aria-label="Close bookmarks"
-      >×</button>
+      >
+        ×
+      </button>
     </div>
 
     <div class="ypt-bookmark-actions">
-      <button type="button" class="ypt-add-bookmark-main">
+      <button
+        type="button"
+        class="ypt-add-bookmark-main"
+      >
         🔖 Save Current Time
       </button>
     </div>
@@ -761,7 +799,8 @@ async function addCurrentBookmark() {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.addBookmark !== 'function'
   ) {
-    console.warn('⚠️ Bookmark API unavailable');
+    window.youtubePowerToolsLogger?.warn('⚠️ Bookmark API unavailable');
+
     return;
   }
 
@@ -822,6 +861,7 @@ function createBookmarkItem(bookmark) {
       <div class="ypt-bookmark-item-title">
         ${escapeHtml(bookmark.title)}
       </div>
+
       <div class="ypt-bookmark-item-time">
         ${formatLocalTime(bookmark.time)}
       </div>
@@ -832,13 +872,17 @@ function createBookmarkItem(bookmark) {
         type="button"
         class="ypt-bookmark-jump"
         title="Jump to bookmark"
-      >▶</button>
+      >
+        ▶
+      </button>
 
       <button
         type="button"
         class="ypt-bookmark-delete"
         title="Delete bookmark"
-      >🗑</button>
+      >
+        🗑
+      </button>
     </div>
   `;
 
@@ -863,6 +907,7 @@ function jumpToBookmark(bookmark) {
 
     if (video) {
       video.currentTime = bookmark.time;
+
       video.play().catch(() => {});
     }
 
@@ -899,6 +944,7 @@ function formatLocalTime(seconds) {
   const totalSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
 
   const minutes = Math.floor(totalSeconds / 60);
+
   const remainingSeconds = totalSeconds % 60;
 
   return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
@@ -917,7 +963,9 @@ function createQueuePanel() {
 
   panel.innerHTML = `
     <div class="ypt-queue-header">
-      <div class="ypt-queue-title">📋 Queue</div>
+      <div class="ypt-queue-title">
+        📋 Queue
+      </div>
 
       <button
         type="button"
@@ -929,11 +977,17 @@ function createQueuePanel() {
     </div>
 
     <div class="ypt-queue-actions">
-      <button type="button" class="ypt-add-queue-main">
+      <button
+        type="button"
+        class="ypt-add-queue-main"
+      >
         ➕ Add Current Video
       </button>
 
-      <button type="button" class="ypt-clear-queue">
+      <button
+        type="button"
+        class="ypt-clear-queue"
+      >
         Clear Queue
       </button>
     </div>
@@ -977,11 +1031,15 @@ function setupQueueUpdates() {
     const updatedQueue = event.detail?.queue;
 
     if (!Array.isArray(updatedQueue)) {
-      console.warn('⚠️ Invalid queue update event:', event.detail);
+      window.youtubePowerToolsLogger?.warn(
+        '⚠️ Invalid queue update event:',
+        event.detail,
+      );
+
       return;
     }
 
-    console.log(
+    window.youtubePowerToolsLogger?.log(
       '🔄 Queue UI update received:',
       updatedQueue.map((item) => item.title),
     );
@@ -989,7 +1047,7 @@ function setupQueueUpdates() {
     renderQueue(updatedQueue);
   });
 
-  console.log('📋 Queue UI listener ready');
+  window.youtubePowerToolsLogger?.log('📋 Queue UI listener ready');
 }
 
 async function toggleQueuePanel() {
@@ -1017,7 +1075,8 @@ async function addCurrentQueueVideo() {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.addToQueue !== 'function'
   ) {
-    console.warn('⚠️ Queue API unavailable');
+    window.youtubePowerToolsLogger?.warn('⚠️ Queue API unavailable');
+
     return;
   }
 
@@ -1028,7 +1087,10 @@ async function addCurrentQueueVideo() {
       renderQueue();
     }
   } catch (error) {
-    console.error('❌ Failed to add video to queue:', error);
+    window.youtubePowerToolsLogger?.error(
+      '❌ Failed to add video to queue:',
+      error,
+    );
   }
 }
 
@@ -1055,7 +1117,7 @@ async function clearCurrentQueue() {
 
     renderQueue();
   } catch (error) {
-    console.error('❌ Failed to clear queue:', error);
+    window.youtubePowerToolsLogger?.error('❌ Failed to clear queue:', error);
   }
 }
 
@@ -1074,6 +1136,7 @@ function renderQueue(queueData = null) {
 
   if (getCurrentSettings().tools?.queue === false) {
     yptQueuePanel.style.display = 'none';
+
     return;
   }
 
@@ -1099,7 +1162,8 @@ function renderQueue(queueData = null) {
   }
 
   if (!Array.isArray(queue)) {
-    console.warn('⚠️ Invalid queue data:', queue);
+    window.youtubePowerToolsLogger?.warn('⚠️ Invalid queue data:', queue);
+
     return;
   }
 
@@ -1138,7 +1202,7 @@ function renderQueue(queueData = null) {
    */
   void list.offsetHeight;
 
-  console.log(
+  window.youtubePowerToolsLogger?.log(
     '📋 Queue rendered:',
     queue.map((item) => item.title),
   );
@@ -1159,7 +1223,6 @@ function createQueueItem(item, index, totalItems) {
     </div>
 
     <div class="ypt-queue-item-info">
-
       <div class="ypt-queue-item-title">
         ${escapeHtml(item.title || 'YouTube Video')}
       </div>
@@ -1167,11 +1230,9 @@ function createQueueItem(item, index, totalItems) {
       <div class="ypt-queue-item-id">
         ${escapeHtml(item.videoId || '')}
       </div>
-
     </div>
 
     <div class="ypt-queue-item-actions">
-
       <button
         type="button"
         class="ypt-queue-up"
@@ -1203,7 +1264,6 @@ function createQueueItem(item, index, totalItems) {
       >
         🗑
       </button>
-
     </div>
   `;
 
@@ -1259,7 +1319,8 @@ async function moveQueueItem(queueId, direction) {
     !window.youtubePowerTools ||
     typeof window.youtubePowerTools.moveQueueItem !== 'function'
   ) {
-    console.warn('⚠️ Queue move API unavailable');
+    window.youtubePowerToolsLogger?.warn('⚠️ Queue move API unavailable');
+
     return;
   }
 
@@ -1276,11 +1337,15 @@ async function moveQueueItem(queueId, direction) {
     );
 
     if (!Array.isArray(updatedQueue)) {
-      console.warn('⚠️ Invalid queue returned:', updatedQueue);
+      window.youtubePowerToolsLogger?.warn(
+        '⚠️ Invalid queue returned:',
+        updatedQueue,
+      );
+
       return;
     }
 
-    console.log(
+    window.youtubePowerToolsLogger?.log(
       '✅ Queue move completed:',
       updatedQueue.map((item) => item.title),
     );
@@ -1292,7 +1357,10 @@ async function moveQueueItem(queueId, direction) {
      * will cause renderQueue() automatically.
      */
   } catch (error) {
-    console.error('❌ Failed to move queue item:', error);
+    window.youtubePowerToolsLogger?.error(
+      '❌ Failed to move queue item:',
+      error,
+    );
   } finally {
     yptQueueActionBusy = false;
   }
@@ -1334,7 +1402,10 @@ async function deleteQueueItem(queueId) {
 
     renderQueue();
   } catch (error) {
-    console.error('❌ Failed to delete queue item:', error);
+    window.youtubePowerToolsLogger?.error(
+      '❌ Failed to delete queue item:',
+      error,
+    );
   }
 }
 
@@ -1380,7 +1451,7 @@ function detectPlayer() {
   // NEW PLAYER
 
   if (player !== yptCurrentPlayer) {
-    console.log('🎬 New YouTube player detected');
+    window.youtubePowerToolsLogger?.log('🎬 New YouTube player detected');
 
     yptControls = null;
     yptCurrentPlayer = player;
@@ -1402,7 +1473,9 @@ function detectPlayer() {
     !yptControls.isConnected ||
     !player.contains(yptControls)
   ) {
-    console.log('🔄 Control bar missing — recreating...');
+    window.youtubePowerToolsLogger?.log(
+      '🔄 Control bar missing — recreating...',
+    );
 
     yptControls = null;
 
@@ -1443,13 +1516,13 @@ function observeYouTubePlayer() {
     subtree: true,
   });
 
-  console.log('👀 YouTube player observer started');
+  window.youtubePowerToolsLogger?.log('👀 YouTube player observer started');
 }
 
 // START
 
 async function startControls() {
-  console.log('🎛️ Starting control system...');
+  window.youtubePowerToolsLogger?.log('🎛️ Starting control system...');
 
   await loadYPTSettings();
 
@@ -1469,7 +1542,7 @@ async function startControls() {
       if (video && video !== yptCurrentVideo) {
         yptCurrentVideo = video;
 
-        console.log('🎥 New video element detected');
+        window.youtubePowerToolsLogger?.log('🎥 New video element detected');
 
         setTimeout(() => {
           if (video.isConnected && document.querySelector('video') === video) {
@@ -1500,10 +1573,12 @@ async function startControls() {
 }
 
 // INITIALIZE
+
 setupQueueUpdates();
 startControls();
 
 observeYouTubePlayer();
 
-console.log('🎛️ Custom control system started');
+window.youtubePowerToolsLogger?.log('🎛️ Custom control system started');
+
 updateSpeedDisplay();

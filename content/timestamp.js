@@ -1,4 +1,6 @@
-console.log('⏱️ YouTube Power Tools timestamp engine loaded!');
+window.youtubePowerToolsLogger?.log(
+  '⏱️ YouTube Power Tools timestamp engine loaded!',
+);
 
 function getTimestampVideo() {
   return document.querySelector('video');
@@ -8,14 +10,14 @@ function getCurrentTimestamp() {
   const video = getTimestampVideo();
 
   if (!video) {
-    console.log('❌ No video found');
+    window.youtubePowerToolsLogger?.warn('❌ No video found');
     return null;
   }
 
   const currentTime = video.currentTime;
 
   if (!Number.isFinite(currentTime)) {
-    console.log('⚠️ Current time is not available');
+    window.youtubePowerToolsLogger?.warn('⚠️ Current time is not available');
     return null;
   }
 
@@ -77,23 +79,29 @@ async function copyTimestampUrl() {
   const url = getYouTubeTimestampUrl();
 
   if (!url) {
-    console.log('❌ Unable to create timestamp URL');
+    window.youtubePowerToolsLogger?.error('❌ Unable to create timestamp URL');
     return;
   }
 
   try {
     await navigator.clipboard.writeText(url);
 
-    console.log(`📋 Timestamp URL copied: ${formatTimestamp(timestamp)}`);
+    window.youtubePowerToolsLogger?.log(
+      `📋 Timestamp URL copied: ${formatTimestamp(timestamp)}`,
+    );
 
-    console.log(url);
+    window.youtubePowerToolsLogger?.log(url);
   } catch (error) {
-    console.error('❌ Failed to copy timestamp URL:', error);
+    window.youtubePowerToolsLogger?.error(
+      '❌ Failed to copy timestamp URL:',
+      error,
+    );
   }
 }
 
 window.youtubePowerTools = {
   ...(window.youtubePowerTools || {}),
+
   getCurrentTimestamp,
   formatTimestamp,
   getFormattedTimestamp,
@@ -101,4 +109,4 @@ window.youtubePowerTools = {
   copyTimestampUrl,
 };
 
-console.log('⏱️ Timestamp engine ready!');
+window.youtubePowerToolsLogger?.log('⏱️ Timestamp engine ready!');

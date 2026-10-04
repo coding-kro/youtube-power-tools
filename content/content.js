@@ -1,834 +1,858 @@
-console.log('⚡ YouTube Power Tools loaded!');
+(() => {
+  'use strict';
 
-let currentVideo = null;
-let currentPageUrl = window.location.href;
-let navigationTimer = null;
+  // LOGGER HELPERS
 
-let loopStart = null;
-let loopEnd = null;
-let loopEnabled = false;
+  function contentLog(...args) {
+    window.youtubePowerToolsLogger?.log(...args);
+  }
 
-// CONFIG
+  function contentWarn(...args) {
+    window.youtubePowerToolsLogger?.warn(...args);
+  }
 
-const MIN_SPEED = 0.25;
-const MAX_SPEED = 10;
-const SPEED_STEP = 0.25;
+  function contentError(...args) {
+    window.youtubePowerToolsLogger?.error(...args);
+  }
 
-const FALLBACK_DEFAULT_SPEED = 1;
+  let currentVideo = null;
+  let currentPageUrl = window.location.href;
+  let navigationTimer = null;
 
-const KEYBOARD_CONFIG = {
-  frameStep: 1 / 30,
-};
+  let loopStart = null;
+  let loopEnd = null;
+  let loopEnabled = false;
 
-// SETTINGS
+  // CONFIG
 
-const FALLBACK_SETTINGS = {
-  enabled: true,
+  const MIN_SPEED = 0.25;
+  const MAX_SPEED = 10;
+  const SPEED_STEP = 0.25;
 
-  playback: {
-    rememberSpeed: true,
-    rememberPosition: true,
-    defaultSpeed: 1,
-    seekForward: 10,
-    seekBackward: 10,
-    autoResume: true,
-  },
+  const FALLBACK_DEFAULT_SPEED = 1;
 
-  interface: {
-    controlBar: true,
-    tooltips: true,
-    compactControls: false,
-  },
+  const KEYBOARD_CONFIG = {
+    frameStep: 1 / 30,
+  };
 
-  tools: {
-    screenshots: true,
-    bookmarks: true,
-    queue: true,
-    videoTools: true,
-  },
-};
+  // SETTINGS
 
-async function getYPTSettings() {
-  try {
-    if (
-      window.youtubePowerTools &&
-      typeof window.youtubePowerTools.getSettings === 'function'
-    ) {
-      return await window.youtubePowerTools.getSettings();
+  const FALLBACK_SETTINGS = {
+    enabled: true,
+
+    playback: {
+      rememberSpeed: true,
+      rememberPosition: true,
+      defaultSpeed: 1,
+      seekForward: 10,
+      seekBackward: 10,
+      autoResume: true,
+    },
+
+    interface: {
+      controlBar: true,
+      tooltips: true,
+      compactControls: false,
+    },
+
+    tools: {
+      screenshots: true,
+      bookmarks: true,
+      queue: true,
+      videoTools: true,
+    },
+  };
+
+  async function getYPTSettings() {
+    try {
+      if (
+        window.youtubePowerTools &&
+        typeof window.youtubePowerTools.getSettings === 'function'
+      ) {
+        return await window.youtubePowerTools.getSettings();
+      }
+
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        const result = await chrome.storage.local.get(
+          'youtubePowerToolsSettings',
+        );
+
+        return {
+          ...FALLBACK_SETTINGS,
+          ...(result.youtubePowerToolsSettings || {}),
+          playback: {
+            ...FALLBACK_SETTINGS.playback,
+            ...(result.youtubePowerToolsSettings?.playback || {}),
+          },
+          interface: {
+            ...FALLBACK_SETTINGS.interface,
+            ...(result.youtubePowerToolsSettings?.interface || {}),
+          },
+          tools: {
+            ...FALLBACK_SETTINGS.tools,
+            ...(result.youtubePowerToolsSettings?.tools || {}),
+          },
+        };
+      }
+    } catch (error) {
+      contentWarn('⚠️ Unable to read YPT settings:', error);
     }
 
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const result = await chrome.storage.local.get(
-        'youtubePowerToolsSettings',
-      );
+    return FALLBACK_SETTINGS;
+  }
 
-      return {
-        ...FALLBACK_SETTINGS,
-        ...(result.youtubePowerToolsSettings || {}),
-        playback: {
-          ...FALLBACK_SETTINGS.playback,
-          ...(result.youtubePowerToolsSettings?.playback || {}),
-        },
-        interface: {
-          ...FALLBACK_SETTINGS.interface,
-          ...(result.youtubePowerToolsSettings?.interface || {}),
-        },
-        tools: {
-          ...FALLBACK_SETTINGS.tools,
-          ...(result.youtubePowerToolsSettings?.tools || {}),
-        },
-      };
+  async function getConfiguredDefaultSpeed() {
+    const settings = await getYPTSettings();
+
+    let speed = Number(settings?.playback?.defaultSpeed);
+
+    if (!Number.isFinite(speed)) {
+      speed = FALLBACK_DEFAULT_SPEED;
     }
-  } catch (error) {
-    console.warn('⚠️ Unable to read YPT settings:', error);
+
+    speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
+
+    return speed;
   }
 
-  return FALLBACK_SETTINGS;
-}
+  // VIDEO DETECTION
 
-async function getConfiguredDefaultSpeed() {
-  const settings = await getYPTSettings();
+  function findVideo() {
+    const videos = document.querySelectorAll('video');
 
-  let speed = Number(settings?.playback?.defaultSpeed);
-
-  if (!Number.isFinite(speed)) {
-    speed = FALLBACK_DEFAULT_SPEED;
-  }
-
-  speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
-
-  return speed;
-}
-
-// VIDEO DETECTION
-
-function findVideo() {
-  const videos = document.querySelectorAll('video');
-
-  if (!videos.length) {
-    return null;
-  }
-
-  // Prefer visible video
-  for (const video of videos) {
-    const rect = video.getBoundingClientRect();
-
-    if (rect.width > 0 && rect.height > 0 && video.readyState >= 1) {
-      return video;
+    if (!videos.length) {
+      return null;
     }
+
+    // Prefer visible video
+    for (const video of videos) {
+      const rect = video.getBoundingClientRect();
+
+      if (rect.width > 0 && rect.height > 0 && video.readyState >= 1) {
+        return video;
+      }
+    }
+
+    return videos[0];
   }
 
-  return videos[0];
-}
+  function setupVideo(video, force = false) {
+    if (!video) {
+      return;
+    }
 
-function setupVideo(video, force = false) {
-  if (!video) {
-    return;
+    if (video === currentVideo && !force) {
+      return;
+    }
+
+    currentVideo = video;
+
+    contentLog('🎬 Video detected');
+    contentLog('🌐 Page:', window.location.href);
+
+    // VIDEO EVENTS
+
+    if (!video.dataset.youtubePowerToolsSetup) {
+      video.addEventListener('play', handlePlay);
+      video.addEventListener('pause', handlePause);
+      video.addEventListener('loadedmetadata', handleMetadata);
+      video.addEventListener('ended', handleEnded);
+      video.addEventListener('timeupdate', handleLoop);
+
+      video.dataset.youtubePowerToolsSetup = 'true';
+
+      contentLog('🔗 Video events attached');
+    }
+
+    if (video.readyState >= 1) {
+      logVideoInfo(video);
+    }
+
+    // Restore speed using settings
+    restoreSpeed(video);
   }
-
-  if (video === currentVideo && !force) {
-    return;
-  }
-
-  currentVideo = video;
-
-  console.log('🎬 Video detected');
-  console.log('🌐 Page:', window.location.href);
 
   // VIDEO EVENTS
 
-  if (!video.dataset.youtubePowerToolsSetup) {
-    video.addEventListener('play', handlePlay);
-    video.addEventListener('pause', handlePause);
-    video.addEventListener('loadedmetadata', handleMetadata);
-    video.addEventListener('ended', handleEnded);
-    video.addEventListener('timeupdate', handleLoop);
-
-    video.dataset.youtubePowerToolsSetup = 'true';
-
-    console.log('🔗 Video events attached');
+  function handlePlay() {
+    contentLog('▶️ Video playing');
   }
 
-  if (video.readyState >= 1) {
-    logVideoInfo(video);
+  function handlePause() {
+    contentLog('⏸️ Video paused');
   }
 
-  // Restore speed using settings
-  restoreSpeed(video);
-}
-
-// VIDEO EVENTS
-
-function handlePlay() {
-  console.log('▶️ Video playing');
-}
-
-function handlePause() {
-  console.log('⏸️ Video paused');
-}
-
-function handleMetadata() {
-  if (!currentVideo) {
-    return;
-  }
-
-  console.log('📊 Video metadata loaded');
-
-  logVideoInfo(currentVideo);
-
-  restoreSpeed(currentVideo);
-}
-
-function handleEnded() {
-  console.log('🏁 Video ended');
-}
-
-function logVideoInfo(video) {
-  if (!video) {
-    return;
-  }
-
-  console.log('⏱️ Duration:', video.duration);
-
-  console.log('📍 Current time:', video.currentTime);
-}
-
-// STORAGE SAFETY
-
-function isExtensionContextValid() {
-  return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
-}
-
-// SPEED MEMORY
-
-function saveSpeed(speed) {
-  if (!isExtensionContextValid()) {
-    console.warn('⚠️ Extension context unavailable. Speed not saved.');
-
-    return;
-  }
-
-  try {
-    chrome.storage.local.set(
-      {
-        globalSpeed: speed,
-      },
-      () => {
-        if (chrome.runtime.lastError) {
-          console.warn(
-            '⚠️ Speed save failed:',
-            chrome.runtime.lastError.message,
-          );
-
-          return;
-        }
-
-        console.log(`💾 Speed saved: ${speed}x`);
-      },
-    );
-  } catch (error) {
-    console.warn('⚠️ Unable to save speed:', error);
-  }
-}
-
-// RESTORE SPEED
-
-async function restoreSpeed(video = currentVideo) {
-  if (!video) {
-    return;
-  }
-
-  try {
-    const settings = await getYPTSettings();
-
-    // Make sure this video is still active
-    if (video !== currentVideo) {
+  function handleMetadata() {
+    if (!currentVideo) {
       return;
     }
 
-    // Extension disabled
-    if (settings.enabled === false) {
+    contentLog('📊 Video metadata loaded');
+
+    logVideoInfo(currentVideo);
+
+    restoreSpeed(currentVideo);
+  }
+
+  function handleEnded() {
+    contentLog('🏁 Video ended');
+  }
+
+  function logVideoInfo(video) {
+    if (!video) {
       return;
     }
 
-    const rememberSpeed = settings.playback?.rememberSpeed !== false;
+    contentLog('⏱️ Duration:', video.duration);
+    contentLog('📍 Current time:', video.currentTime);
+  }
 
-    const configuredDefault = await getConfiguredDefaultSpeed();
+  // STORAGE SAFETY
 
-    // Remember Speed ON
+  function isExtensionContextValid() {
+    return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
+  }
 
-    if (rememberSpeed && isExtensionContextValid()) {
-      chrome.storage.local.get(['globalSpeed'], (result) => {
-        if (chrome.runtime.lastError) {
-          console.warn(
-            '⚠️ Speed restore failed:',
-            chrome.runtime.lastError.message,
-          );
+  // SPEED MEMORY
 
-          video.playbackRate = configuredDefault;
+  function saveSpeed(speed) {
+    if (!isExtensionContextValid()) {
+      contentWarn('⚠️ Extension context unavailable. Speed not saved.');
 
-          return;
-        }
+      return;
+    }
 
-        if (video !== currentVideo) {
-          return;
-        }
+    try {
+      chrome.storage.local.set(
+        {
+          globalSpeed: speed,
+        },
+        () => {
+          if (chrome.runtime.lastError) {
+            contentWarn(
+              '⚠️ Speed save failed:',
+              chrome.runtime.lastError.message,
+            );
 
-        let savedSpeed = result.globalSpeed;
-
-        if (typeof savedSpeed !== 'number' || !Number.isFinite(savedSpeed)) {
-          savedSpeed = configuredDefault;
-        }
-
-        savedSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, savedSpeed));
-
-        console.log(`📦 Remembered speed: ${savedSpeed}x`);
-
-        video.playbackRate = savedSpeed;
-
-        setTimeout(() => {
-          if (video === currentVideo) {
-            video.playbackRate = savedSpeed;
+            return;
           }
-        }, 500);
 
-        setTimeout(() => {
-          if (video === currentVideo) {
-            video.playbackRate = savedSpeed;
+          contentLog(`💾 Speed saved: ${speed}x`);
+        },
+      );
+    } catch (error) {
+      contentWarn('⚠️ Unable to save speed:', error);
+    }
+  }
 
-            console.log(`🔁 Speed restored: ${savedSpeed}x`);
-          }
-        }, 1500);
-      });
+  // RESTORE SPEED
 
+  async function restoreSpeed(video = currentVideo) {
+    if (!video) {
       return;
     }
 
-    // Remember Speed OFF
+    try {
+      const settings = await getYPTSettings();
 
-    console.log(`⚡ Using default speed: ${configuredDefault}x`);
-
-    video.playbackRate = configuredDefault;
-  } catch (error) {
-    console.warn('⚠️ Unable to restore speed:', error);
-
-    video.playbackRate = FALLBACK_DEFAULT_SPEED;
-  }
-}
-
-// SPEED CONTROL
-
-function setPlaybackSpeed(speed, shouldSave = true) {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
-    return;
-  }
-
-  let numericSpeed = Number(speed);
-
-  if (!Number.isFinite(numericSpeed)) {
-    console.warn(
-      '⚠️ Invalid playback speed received:',
-      speed,
-      '→ using default speed',
-    );
-
-    numericSpeed = FALLBACK_DEFAULT_SPEED;
-  }
-
-  const safeSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, numericSpeed));
-
-  if (!Number.isFinite(safeSpeed)) {
-    console.error('❌ Safe playback speed is still invalid:', safeSpeed);
-
-    return;
-  }
-
-  try {
-    currentVideo.playbackRate = safeSpeed;
-
-    console.log(`⚡ Playback speed: ${safeSpeed}x`);
-
-    if (shouldSave) {
-      saveSpeed(safeSpeed);
-    }
-  } catch (error) {
-    console.error('❌ Failed to set playback speed:', error);
-  }
-}
-
-function increaseSpeed() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
-
-    return;
-  }
-
-  const newSpeed = currentVideo.playbackRate + SPEED_STEP;
-
-  setPlaybackSpeed(newSpeed);
-}
-
-function decreaseSpeed() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
-
-    return;
-  }
-
-  const newSpeed = currentVideo.playbackRate - SPEED_STEP;
-
-  setPlaybackSpeed(newSpeed);
-}
-
-async function resetSpeed() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
-
-    return;
-  }
-
-  const defaultSpeed = await getConfiguredDefaultSpeed();
-
-  setPlaybackSpeed(defaultSpeed, true);
-
-  console.log(`🔄 Speed reset to configured default: ${defaultSpeed}x`);
-}
-
-// LIVE SETTINGS CHANGE
-
-function listenForSettingsChanges() {
-  if (!chrome.storage || !chrome.storage.onChanged) {
-    return;
-  }
-
-  chrome.storage.onChanged.addListener(async (changes, areaName) => {
-    if (areaName !== 'local' || !changes.youtubePowerToolsSettings) {
-      return;
-    }
-
-    const oldSettings = changes.youtubePowerToolsSettings.oldValue;
-
-    const newSettings = changes.youtubePowerToolsSettings.newValue;
-
-    console.log('⚙️ Settings changed:', newSettings);
-
-    const oldDefaultSpeed = Number(oldSettings?.playback?.defaultSpeed);
-
-    const newDefaultSpeed = Number(newSettings?.playback?.defaultSpeed);
-
-    // Default speed changed
-    if (oldDefaultSpeed !== newDefaultSpeed) {
-      if (currentVideo) {
-        const speed = await getConfiguredDefaultSpeed();
-
-        currentVideo.playbackRate = speed;
-
-        console.log(`⚡ New default speed applied: ${speed}x`);
+      // Make sure this video is still active
+      if (video !== currentVideo) {
+        return;
       }
+
+      // Extension disabled
+      if (settings.enabled === false) {
+        return;
+      }
+
+      const rememberSpeed = settings.playback?.rememberSpeed !== false;
+
+      const configuredDefault = await getConfiguredDefaultSpeed();
+
+      // Remember Speed ON
+
+      if (rememberSpeed && isExtensionContextValid()) {
+        chrome.storage.local.get(['globalSpeed'], (result) => {
+          if (chrome.runtime.lastError) {
+            contentWarn(
+              '⚠️ Speed restore failed:',
+              chrome.runtime.lastError.message,
+            );
+
+            video.playbackRate = configuredDefault;
+
+            return;
+          }
+
+          if (video !== currentVideo) {
+            return;
+          }
+
+          let savedSpeed = result.globalSpeed;
+
+          if (typeof savedSpeed !== 'number' || !Number.isFinite(savedSpeed)) {
+            savedSpeed = configuredDefault;
+          }
+
+          savedSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, savedSpeed));
+
+          contentLog(`📦 Remembered speed: ${savedSpeed}x`);
+
+          video.playbackRate = savedSpeed;
+
+          setTimeout(() => {
+            if (video === currentVideo) {
+              video.playbackRate = savedSpeed;
+            }
+          }, 500);
+
+          setTimeout(() => {
+            if (video === currentVideo) {
+              video.playbackRate = savedSpeed;
+
+              contentLog(`🔁 Speed restored: ${savedSpeed}x`);
+            }
+          }, 1500);
+        });
+
+        return;
+      }
+
+      // Remember Speed OFF
+
+      contentLog(`⚡ Using default speed: ${configuredDefault}x`);
+
+      video.playbackRate = configuredDefault;
+    } catch (error) {
+      contentWarn('⚠️ Unable to restore speed:', error);
+
+      video.playbackRate = FALLBACK_DEFAULT_SPEED;
     }
-  });
-
-  console.log('👂 Settings change listener started');
-}
-
-// FRAME-BY-FRAME CONTROLS
-
-function nextFrame() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
-
-    return;
   }
 
-  if (!currentVideo.paused) {
-    currentVideo.pause();
+  // SPEED CONTROL
+
+  function setPlaybackSpeed(speed, shouldSave = true) {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    let numericSpeed = Number(speed);
+
+    if (!Number.isFinite(numericSpeed)) {
+      contentWarn(
+        '⚠️ Invalid playback speed received:',
+        speed,
+        '→ using default speed',
+      );
+
+      numericSpeed = FALLBACK_DEFAULT_SPEED;
+    }
+
+    const safeSpeed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, numericSpeed));
+
+    if (!Number.isFinite(safeSpeed)) {
+      contentError('❌ Safe playback speed is still invalid:', safeSpeed);
+
+      return;
+    }
+
+    try {
+      currentVideo.playbackRate = safeSpeed;
+
+      contentLog(`⚡ Playback speed: ${safeSpeed}x`);
+
+      if (shouldSave) {
+        saveSpeed(safeSpeed);
+      }
+    } catch (error) {
+      contentError('❌ Failed to set playback speed:', error);
+    }
   }
 
-  const frameStep = KEYBOARD_CONFIG.frameStep;
+  function increaseSpeed() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
 
-  const newTime = currentVideo.currentTime + frameStep;
+      return;
+    }
 
-  if (Number.isFinite(currentVideo.duration)) {
-    currentVideo.currentTime = Math.min(currentVideo.duration, newTime);
-  } else {
-    currentVideo.currentTime = newTime;
+    const newSpeed = currentVideo.playbackRate + SPEED_STEP;
+
+    setPlaybackSpeed(newSpeed);
   }
 
-  console.log(`➡️ Next frame | ${currentVideo.currentTime.toFixed(3)}s`);
-}
+  function decreaseSpeed() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
 
-function previousFrame() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
+      return;
+    }
 
-    return;
+    const newSpeed = currentVideo.playbackRate - SPEED_STEP;
+
+    setPlaybackSpeed(newSpeed);
   }
 
-  if (!currentVideo.paused) {
-    currentVideo.pause();
+  async function resetSpeed() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    const defaultSpeed = await getConfiguredDefaultSpeed();
+
+    setPlaybackSpeed(defaultSpeed, true);
+
+    contentLog(`🔄 Speed reset to configured default: ${defaultSpeed}x`);
   }
 
-  const frameStep = KEYBOARD_CONFIG.frameStep;
+  // LIVE SETTINGS CHANGE
 
-  const newTime = currentVideo.currentTime - frameStep;
+  function listenForSettingsChanges() {
+    if (!chrome.storage || !chrome.storage.onChanged) {
+      return;
+    }
 
-  currentVideo.currentTime = Math.max(0, newTime);
+    chrome.storage.onChanged.addListener(async (changes, areaName) => {
+      if (areaName !== 'local' || !changes.youtubePowerToolsSettings) {
+        return;
+      }
 
-  console.log(`⬅️ Previous frame | ${currentVideo.currentTime.toFixed(3)}s`);
-}
+      const oldSettings = changes.youtubePowerToolsSettings.oldValue;
 
-// A-B LOOP SYSTEM
+      const newSettings = changes.youtubePowerToolsSettings.newValue;
 
-function setLoopStart() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
+      contentLog('⚙️ Settings changed:', newSettings);
 
-    return;
+      const oldDefaultSpeed = Number(oldSettings?.playback?.defaultSpeed);
+
+      const newDefaultSpeed = Number(newSettings?.playback?.defaultSpeed);
+
+      // Default speed changed
+      if (oldDefaultSpeed !== newDefaultSpeed) {
+        if (currentVideo) {
+          const speed = await getConfiguredDefaultSpeed();
+
+          currentVideo.playbackRate = speed;
+
+          contentLog(`⚡ New default speed applied: ${speed}x`);
+        }
+      }
+    });
+
+    contentLog('👂 Settings change listener started');
   }
 
-  if (!Number.isFinite(currentVideo.duration)) {
-    console.log('⚠️ Video duration not available');
+  // FRAME-BY-FRAME CONTROLS
 
-    return;
+  function nextFrame() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    if (!currentVideo.paused) {
+      currentVideo.pause();
+    }
+
+    const frameStep = KEYBOARD_CONFIG.frameStep;
+
+    const newTime = currentVideo.currentTime + frameStep;
+
+    if (Number.isFinite(currentVideo.duration)) {
+      currentVideo.currentTime = Math.min(currentVideo.duration, newTime);
+    } else {
+      currentVideo.currentTime = newTime;
+    }
+
+    contentLog(`➡️ Next frame | ${currentVideo.currentTime.toFixed(3)}s`);
   }
 
-  loopStart = currentVideo.currentTime;
+  function previousFrame() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
 
-  if (loopEnd !== null && loopEnd <= loopStart) {
+      return;
+    }
+
+    if (!currentVideo.paused) {
+      currentVideo.pause();
+    }
+
+    const frameStep = KEYBOARD_CONFIG.frameStep;
+
+    const newTime = currentVideo.currentTime - frameStep;
+
+    currentVideo.currentTime = Math.max(0, newTime);
+
+    contentLog(`⬅️ Previous frame | ${currentVideo.currentTime.toFixed(3)}s`);
+  }
+
+  // A-B LOOP SYSTEM
+
+  function setLoopStart() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    if (!Number.isFinite(currentVideo.duration)) {
+      contentWarn('⚠️ Video duration not available');
+
+      return;
+    }
+
+    loopStart = currentVideo.currentTime;
+
+    if (loopEnd !== null && loopEnd <= loopStart) {
+      loopEnd = null;
+      loopEnabled = false;
+
+      contentWarn('⚠️ Existing loop end was before start. B point cleared.');
+    }
+
+    contentLog(`🔵 Loop A set: ${loopStart.toFixed(3)}s`);
+  }
+
+  function setLoopEnd() {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    if (!Number.isFinite(currentVideo.duration)) {
+      contentWarn('⚠️ Video duration not available');
+
+      return;
+    }
+
+    if (loopStart === null) {
+      contentWarn('⚠️ Set Loop A before setting Loop B');
+
+      return;
+    }
+
+    const currentTime = currentVideo.currentTime;
+
+    if (currentTime <= loopStart) {
+      contentWarn('⚠️ Loop B must be after Loop A');
+
+      return;
+    }
+
+    loopEnd = currentTime;
+    loopEnabled = true;
+
+    contentLog(`🟢 Loop B set: ${loopEnd.toFixed(3)}s`);
+
+    contentLog(
+      `🔁 A-B Loop enabled: ${loopStart.toFixed(3)}s → ${loopEnd.toFixed(3)}s`,
+    );
+  }
+
+  function clearLoop() {
+    loopStart = null;
     loopEnd = null;
     loopEnabled = false;
 
-    console.log('⚠️ Existing loop end was before start. B point cleared.');
+    contentLog('⏹️ A-B Loop cleared');
   }
 
-  console.log(`🔵 Loop A set: ${loopStart.toFixed(3)}s`);
-}
+  function handleLoop() {
+    if (
+      !currentVideo ||
+      !loopEnabled ||
+      loopStart === null ||
+      loopEnd === null
+    ) {
+      return;
+    }
 
-function setLoopEnd() {
-  if (!currentVideo) {
-    console.log('❌ No video detected');
+    if (currentVideo.currentTime >= loopEnd) {
+      currentVideo.currentTime = loopStart;
 
-    return;
+      contentLog(`🔁 Loop restart: ${loopStart.toFixed(3)}s`);
+    }
   }
 
-  if (!Number.isFinite(currentVideo.duration)) {
-    console.log('⚠️ Video duration not available');
+  // INPUT DETECTION
 
-    return;
-  }
+  function isTypingTarget(element) {
+    if (!element) {
+      return false;
+    }
 
-  if (loopStart === null) {
-    console.log('⚠️ Set Loop A before setting Loop B');
+    const tagName = element.tagName?.toLowerCase();
 
-    return;
-  }
+    if (tagName === 'input' || tagName === 'textarea') {
+      return true;
+    }
 
-  const currentTime = currentVideo.currentTime;
+    if (element.isContentEditable) {
+      return true;
+    }
 
-  if (currentTime <= loopStart) {
-    console.log('⚠️ Loop B must be after Loop A');
-
-    return;
-  }
-
-  loopEnd = currentTime;
-  loopEnabled = true;
-
-  console.log(`🟢 Loop B set: ${loopEnd.toFixed(3)}s`);
-
-  console.log(
-    `🔁 A-B Loop enabled: ${loopStart.toFixed(3)}s → ${loopEnd.toFixed(3)}s`,
-  );
-}
-
-function clearLoop() {
-  loopStart = null;
-  loopEnd = null;
-  loopEnabled = false;
-
-  console.log('⏹️ A-B Loop cleared');
-}
-
-function handleLoop() {
-  if (!currentVideo || !loopEnabled || loopStart === null || loopEnd === null) {
-    return;
-  }
-
-  if (currentVideo.currentTime >= loopEnd) {
-    currentVideo.currentTime = loopStart;
-
-    console.log(`🔁 Loop restart: ${loopStart.toFixed(3)}s`);
-  }
-}
-
-// INPUT DETECTION
-
-function isTypingTarget(element) {
-  if (!element) {
     return false;
   }
 
-  const tagName = element.tagName?.toLowerCase();
+  // CUSTOM KEYBOARD CONTROLS
 
-  if (tagName === 'input' || tagName === 'textarea') {
-    return true;
-  }
-
-  if (element.isContentEditable) {
-    return true;
-  }
-
-  return false;
-}
-
-// CUSTOM KEYBOARD CONTROLS
-
-function handleKeyboard(event) {
-  if (isTypingTarget(event.target)) {
-    return;
-  }
-
-  if (event.ctrlKey || event.altKey || event.metaKey) {
-    return;
-  }
-
-  if (event.repeat) {
-    return;
-  }
-
-  // A-B LOOP
-
-  if (event.shiftKey && event.key.toLowerCase() === 'a') {
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    console.log('🔵 Setting Loop A');
-
-    setLoopStart();
-
-    return;
-  }
-
-  if (event.shiftKey && event.key.toLowerCase() === 'b') {
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    console.log('🟢 Setting Loop B');
-
-    setLoopEnd();
-
-    return;
-  }
-
-  if (event.shiftKey && event.key.toLowerCase() === 'c') {
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    console.log('⏹️ Clearing A-B Loop');
-
-    clearLoop();
-
-    return;
-  }
-
-  // FRAME CONTROLS
-
-  if (event.shiftKey && event.key === 'ArrowRight') {
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    console.log('➡️ Next frame');
-
-    nextFrame();
-
-    return;
-  }
-
-  if (event.shiftKey && event.key === 'ArrowLeft') {
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    console.log('⬅️ Previous frame');
-
-    previousFrame();
-
-    return;
-  }
-
-  // SPEED CONTROLS
-
-  switch (event.key) {
-    case ']':
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      console.log('⬆️ Increasing speed');
-
-      increaseSpeed();
-
+  function handleKeyboard(event) {
+    if (isTypingTarget(event.target)) {
       return;
-
-    case '[':
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      console.log('⬇️ Decreasing speed');
-
-      decreaseSpeed();
-
-      return;
-
-    case '\\':
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      console.log('🔄 Resetting speed');
-
-      resetSpeed();
-
-      return;
-
-    default:
-      return;
-  }
-}
-
-document.addEventListener('keydown', handleKeyboard, true);
-
-// GLOBAL API
-
-if (!window.youtubePowerTools || typeof window.youtubePowerTools !== 'object') {
-  window.youtubePowerTools = {};
-}
-
-Object.assign(window.youtubePowerTools, {
-  setSpeed: setPlaybackSpeed,
-  increaseSpeed,
-  decreaseSpeed,
-  resetSpeed,
-
-  nextFrame,
-  previousFrame,
-
-  setLoopStart,
-  setLoopEnd,
-  clearLoop,
-
-  getCurrentVideo: () => currentVideo,
-
-  getCurrentVideoId: () => {
-    try {
-      const url = new URL(window.location.href);
-
-      if (url.pathname === '/watch') {
-        return url.searchParams.get('v');
-      }
-
-      if (url.pathname.startsWith('/shorts/')) {
-        return url.pathname.split('/shorts/')[1]?.split('/')[0] || null;
-      }
-
-      if (url.pathname.startsWith('/live/')) {
-        return url.pathname.split('/live/')[1]?.split('/')[0] || null;
-      }
-
-      return null;
-    } catch {
-      return null;
     }
-  },
 
-  getCurrentVideoTime: () => currentVideo?.currentTime || 0,
-});
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
 
-// YOUTUBE NAVIGATION DETECTION
+    if (event.repeat) {
+      return;
+    }
 
-function detectNavigation() {
-  const newUrl = window.location.href;
+    // A-B LOOP
 
-  if (newUrl === currentPageUrl) {
-    return;
+    if (event.shiftKey && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('🔵 Setting Loop A');
+
+      setLoopStart();
+
+      return;
+    }
+
+    if (event.shiftKey && event.key.toLowerCase() === 'b') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('🟢 Setting Loop B');
+
+      setLoopEnd();
+
+      return;
+    }
+
+    if (event.shiftKey && event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('⏹️ Clearing A-B Loop');
+
+      clearLoop();
+
+      return;
+    }
+
+    // FRAME CONTROLS
+
+    if (event.shiftKey && event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('➡️ Next frame');
+
+      nextFrame();
+
+      return;
+    }
+
+    if (event.shiftKey && event.key === 'ArrowLeft') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('⬅️ Previous frame');
+
+      previousFrame();
+
+      return;
+    }
+
+    // SPEED CONTROLS
+
+    switch (event.key) {
+      case ']':
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+
+        contentLog('⬆️ Increasing speed');
+
+        increaseSpeed();
+
+        return;
+
+      case '[':
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+
+        contentLog('⬇️ Decreasing speed');
+
+        decreaseSpeed();
+
+        return;
+
+      case '\\':
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+
+        contentLog('🔄 Resetting speed');
+
+        resetSpeed();
+
+        return;
+
+      default:
+        return;
+    }
   }
 
-  console.log('🔄 YouTube navigation detected');
+  document.addEventListener('keydown', handleKeyboard, true);
 
-  console.log('📍 Old URL:', currentPageUrl);
+  // GLOBAL API
 
-  console.log('📍 New URL:', newUrl);
-
-  currentPageUrl = newUrl;
-
-  if (navigationTimer) {
-    clearTimeout(navigationTimer);
+  if (
+    !window.youtubePowerTools ||
+    typeof window.youtubePowerTools !== 'object'
+  ) {
+    window.youtubePowerTools = {};
   }
 
-  navigationTimer = setTimeout(() => {
+  Object.assign(window.youtubePowerTools, {
+    setSpeed: setPlaybackSpeed,
+    increaseSpeed,
+    decreaseSpeed,
+    resetSpeed,
+
+    nextFrame,
+    previousFrame,
+
+    setLoopStart,
+    setLoopEnd,
+    clearLoop,
+
+    getCurrentVideo: () => currentVideo,
+
+    getCurrentVideoId: () => {
+      try {
+        const url = new URL(window.location.href);
+
+        if (url.pathname === '/watch') {
+          return url.searchParams.get('v');
+        }
+
+        if (url.pathname.startsWith('/shorts/')) {
+          return url.pathname.split('/shorts/')[1]?.split('/')[0] || null;
+        }
+
+        if (url.pathname.startsWith('/live/')) {
+          return url.pathname.split('/live/')[1]?.split('/')[0] || null;
+        }
+
+        return null;
+      } catch {
+        return null;
+      }
+    },
+
+    getCurrentVideoTime: () => currentVideo?.currentTime || 0,
+  });
+
+  // YOUTUBE NAVIGATION DETECTION
+
+  function detectNavigation() {
+    const newUrl = window.location.href;
+
+    if (newUrl === currentPageUrl) {
+      return;
+    }
+
+    contentLog('🔄 YouTube navigation detected');
+
+    contentLog('📍 Old URL:', currentPageUrl);
+
+    contentLog('📍 New URL:', newUrl);
+
+    currentPageUrl = newUrl;
+
+    if (navigationTimer) {
+      clearTimeout(navigationTimer);
+    }
+
+    navigationTimer = setTimeout(() => {
+      const video = findVideo();
+
+      if (video) {
+        contentLog('🎬 Checking video after navigation');
+
+        setupVideo(video, true);
+      } else {
+        contentLog('⏳ Video not available yet');
+      }
+    }, 700);
+  }
+
+  // VIDEO DETECTOR
+
+  function detectVideo() {
     const video = findVideo();
 
-    if (video) {
-      console.log('🎬 Checking video after navigation');
-
-      setupVideo(video, true);
-    } else {
-      console.log('⏳ Video not available yet');
+    if (!video) {
+      return;
     }
-  }, 700);
-}
 
-// VIDEO DETECTOR
-
-function detectVideo() {
-  const video = findVideo();
-
-  if (!video) {
-    return;
+    setupVideo(video);
   }
 
-  setupVideo(video);
-}
+  // START
 
-// START
-
-detectVideo();
-
-listenForSettingsChanges();
-
-// MUTATION OBSERVER
-
-const observer = new MutationObserver(() => {
   detectVideo();
-});
 
-if (document.body) {
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
+  listenForSettingsChanges();
+
+  // MUTATION OBSERVER
+
+  const observer = new MutationObserver(() => {
+    detectVideo();
   });
-}
 
-// URL CHECK
+  if (document.body) {
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
 
-setInterval(() => {
-  detectNavigation();
-}, 500);
+  // URL CHECK
 
-// STARTUP LOGS
+  setInterval(() => {
+    detectNavigation();
+  }, 500);
 
-console.log('👀 Video detector started');
+  // STARTUP LOGS
 
-console.log('⌨️ Custom keyboard controls started');
+  contentLog('👀 Video detector started');
 
-console.log('⚡ Speed shortcuts: [ ] \\');
+  contentLog('⌨️ Custom keyboard controls started');
 
-console.log('🎞️ Frame shortcuts: Shift + ← / →');
+  contentLog('⚡ Speed shortcuts: [ ] \\');
 
-console.log('🧭 YouTube navigation detector started');
+  contentLog('🎞️ Frame shortcuts: Shift + ← / →');
+
+  contentLog('🧭 YouTube navigation detector started');
+})();

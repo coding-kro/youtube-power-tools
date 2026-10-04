@@ -1,11 +1,31 @@
-// YouTube Power Tools
+// ============================================================
+// YouTube Power Tools - Recommendation Cleaner
+// ============================================================
 
 const RECOMMENDATION_STORAGE_KEY = 'recommendationCleanerEnabled';
 
 let recommendationCleanerEnabled = true;
 let recommendationCleanTimer = null;
 
+// ============================================================
+// LOGGER
+// ============================================================
+
+function recommendationLog(...args) {
+  window.youtubePowerToolsLogger?.log(...args);
+}
+
+function recommendationWarn(...args) {
+  window.youtubePowerToolsLogger?.warn(...args);
+}
+
+function recommendationError(...args) {
+  window.youtubePowerToolsLogger?.error(...args);
+}
+
+// ============================================================
 // SETTINGS
+// ============================================================
 
 async function loadRecommendationSettings() {
   try {
@@ -13,13 +33,16 @@ async function loadRecommendationSettings() {
 
     recommendationCleanerEnabled = result[RECOMMENDATION_STORAGE_KEY] !== false;
 
-    console.log(
+    recommendationLog(
       `🎯 Recommendation Cleaner: ${
         recommendationCleanerEnabled ? 'ON' : 'OFF'
       }`,
     );
   } catch (error) {
-    console.error('❌ Failed to load Recommendation Cleaner settings:', error);
+    recommendationError(
+      '❌ Failed to load Recommendation Cleaner settings:',
+      error,
+    );
   }
 }
 
@@ -37,13 +60,16 @@ async function setRecommendationCleanerEnabled(enabled) {
       scheduleRecommendationClean();
     }
 
-    console.log(
+    recommendationLog(
       `🎯 Recommendation Cleaner ${
         recommendationCleanerEnabled ? 'enabled' : 'disabled'
       }`,
     );
   } catch (error) {
-    console.error('❌ Failed to save Recommendation Cleaner setting:', error);
+    recommendationError(
+      '❌ Failed to save Recommendation Cleaner setting:',
+      error,
+    );
   }
 }
 
@@ -51,7 +77,9 @@ function isRecommendationCleanerEnabled() {
   return recommendationCleanerEnabled;
 }
 
+// ============================================================
 // PAGE DETECTION
+// ============================================================
 
 function isHomePage() {
   return window.location.pathname === '/' || window.location.pathname === '';
@@ -61,16 +89,19 @@ function isWatchPage() {
   return window.location.pathname === '/watch';
 }
 
+// ============================================================
 // RECOMMENDATION DETECTION
+// ============================================================
 
 function findRecommendationContainers() {
   const containers = [];
 
+  // ------------------------------------------
   // WATCH PAGE
+  // ------------------------------------------
 
   if (isWatchPage()) {
     // Right-side recommendation column
-
     const secondaryResults = document.querySelector(
       'ytd-watch-next-secondary-results-renderer',
     );
@@ -80,7 +111,6 @@ function findRecommendationContainers() {
     }
 
     // Additional recommendation sections
-
     const secondaryResultsContainers = document.querySelectorAll(
       'ytd-watch-next-secondary-results-renderer',
     );
@@ -94,22 +124,28 @@ function findRecommendationContainers() {
     return containers;
   }
 
+  // ------------------------------------------
   // HOME PAGE
+  // ------------------------------------------
 
   if (isHomePage()) {
     // IMPORTANT:
     // Do NOT hide ytd-rich-item-renderer here.
+    //
     // Those are the main Home feed videos.
-
     return containers;
   }
 
+  // ------------------------------------------
   // OTHER PAGES
+  // ------------------------------------------
 
   return containers;
 }
 
+// ============================================================
 // HIDE
+// ============================================================
 
 function hideRecommendation(element) {
   if (!element) {
@@ -121,13 +157,14 @@ function hideRecommendation(element) {
   }
 
   element.dataset.yptRecommendationHidden = 'true';
-
   element.style.display = 'none';
 
-  console.log('🧹 Recommendation hidden:', element.tagName);
+  recommendationLog('🧹 Recommendation hidden:', element.tagName);
 }
 
+// ============================================================
 // CLEAN
+// ============================================================
 
 function cleanRecommendations() {
   if (!recommendationCleanerEnabled) {
@@ -145,7 +182,9 @@ function cleanRecommendations() {
   });
 }
 
+// ============================================================
 // RESTORE
+// ============================================================
 
 function restoreRecommendations() {
   const hidden = document.querySelectorAll(
@@ -159,11 +198,13 @@ function restoreRecommendations() {
   });
 
   if (hidden.length > 0) {
-    console.log(`♻️ Restored ${hidden.length} recommendation section(s)`);
+    recommendationLog(`♻️ Restored ${hidden.length} recommendation section(s)`);
   }
 }
 
+// ============================================================
 // SCHEDULE
+// ============================================================
 
 function scheduleRecommendationClean() {
   if (recommendationCleanTimer) {
@@ -177,7 +218,9 @@ function scheduleRecommendationClean() {
   }, 300);
 }
 
+// ============================================================
 // MUTATION OBSERVER
+// ============================================================
 
 const recommendationObserver = new MutationObserver(() => {
   scheduleRecommendationClean();
@@ -189,10 +232,12 @@ function startRecommendationObserver() {
     subtree: true,
   });
 
-  console.log('👀 Recommendation Cleaner observer started');
+  recommendationLog('👀 Recommendation Cleaner observer started');
 }
 
+// ============================================================
 // NAVIGATION
+// ============================================================
 
 let lastRecommendationUrl = window.location.href;
 
@@ -205,7 +250,7 @@ function handleRecommendationNavigation() {
 
   lastRecommendationUrl = currentUrl;
 
-  console.log('🔄 Recommendation navigation detected:', currentUrl);
+  recommendationLog('🔄 Recommendation navigation detected:', currentUrl);
 
   // Restore old page elements first.
   restoreRecommendations();
@@ -243,10 +288,12 @@ function patchRecommendationNavigation() {
     setTimeout(handleRecommendationNavigation, 50);
   });
 
-  console.log('🧭 Recommendation navigation hooks installed');
+  recommendationLog('🧭 Recommendation navigation hooks installed');
 }
 
+// ============================================================
 // STORAGE CHANGES
+// ============================================================
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local' || !changes[RECOMMENDATION_STORAGE_KEY]) {
@@ -256,7 +303,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   recommendationCleanerEnabled =
     changes[RECOMMENDATION_STORAGE_KEY].newValue !== false;
 
-  console.log(
+  recommendationLog(
     `🎯 Recommendation Cleaner changed: ${
       recommendationCleanerEnabled ? 'ON' : 'OFF'
     }`,
@@ -269,7 +316,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
+// ============================================================
 // PUBLIC API
+// ============================================================
 
 window.youtubePowerTools = {
   ...(window.youtubePowerTools || {}),
@@ -281,7 +330,9 @@ window.youtubePowerTools = {
   restoreRecommendations,
 };
 
+// ============================================================
 // STARTUP
+// ============================================================
 
 (async function initRecommendationCleaner() {
   await loadRecommendationSettings();
@@ -294,5 +345,5 @@ window.youtubePowerTools = {
     cleanRecommendations();
   }, 500);
 
-  console.log('🎯 YouTube Power Tools - Recommendation Cleaner loaded');
+  recommendationLog('🎯 YouTube Power Tools - Recommendation Cleaner loaded');
 })();

@@ -1,9 +1,32 @@
+// ============================================================
+// YouTube Power Tools - Focus Mode
+// Day 13
+// ============================================================
+
 const FOCUS_MODE_STORAGE_KEY = 'focusModeEnabled';
 
 let focusModeEnabled = false;
 let focusStyleElement = null;
 
-//  Load Settings
+// ============================================================
+// LOGGER
+// ============================================================
+
+function focusLog(...args) {
+  window.youtubePowerToolsLogger?.log(...args);
+}
+
+function focusWarn(...args) {
+  window.youtubePowerToolsLogger?.warn(...args);
+}
+
+function focusError(...args) {
+  window.youtubePowerToolsLogger?.error(...args);
+}
+
+// ============================================================
+// LOAD SETTINGS
+// ============================================================
 
 async function loadFocusModeSettings() {
   try {
@@ -13,13 +36,15 @@ async function loadFocusModeSettings() {
 
     applyFocusMode();
 
-    console.log(`🎯 Focus Mode: ${focusModeEnabled ? 'ON' : 'OFF'}`);
+    focusLog(`🎯 Focus Mode: ${focusModeEnabled ? 'ON' : 'OFF'}`);
   } catch (error) {
-    console.error('❌ Failed to load Focus Mode settings:', error);
+    focusError('❌ Failed to load Focus Mode settings:', error);
   }
 }
 
-//  Enable / Disable
+// ============================================================
+// ENABLE / DISABLE
+// ============================================================
 
 async function setFocusModeEnabled(enabled) {
   focusModeEnabled = Boolean(enabled);
@@ -31,19 +56,23 @@ async function setFocusModeEnabled(enabled) {
 
     applyFocusMode();
 
-    console.log(`🎯 Focus Mode ${focusModeEnabled ? 'enabled' : 'disabled'}`);
+    focusLog(`🎯 Focus Mode ${focusModeEnabled ? 'enabled' : 'disabled'}`);
   } catch (error) {
-    console.error('❌ Failed to save Focus Mode setting:', error);
+    focusError('❌ Failed to save Focus Mode setting:', error);
   }
 }
 
-//  Getter
+// ============================================================
+// GETTER
+// ============================================================
 
 function isFocusModeEnabled() {
   return focusModeEnabled;
 }
 
-//  Page Detection
+// ============================================================
+// PAGE DETECTION
+// ============================================================
 
 function isWatchPage() {
   return window.location.pathname === '/watch';
@@ -53,7 +82,9 @@ function isHomePage() {
   return window.location.pathname === '/' || window.location.pathname === '';
 }
 
-//  Focus Mode CSS
+// ============================================================
+// FOCUS MODE CSS
+// ============================================================
 
 function createFocusStyle() {
   if (focusStyleElement) {
@@ -65,11 +96,9 @@ function createFocusStyle() {
   focusStyleElement.id = 'ypt-focus-mode-style';
 
   focusStyleElement.textContent = `
+    /* YouTube Power Tools - Focus Mode */
+    /* WATCH PAGE ONLY */
 
-      //  YouTube Power Tools - Focus Mode
-    
-      //  WATCH PAGE ONLY
-  
     body.ypt-focus-mode
       .ypt-watch-focus
       #secondary {
@@ -86,7 +115,7 @@ function createFocusStyle() {
       display: none !important;
     }
 
-      //  MAIN VIDEO AREA
+    /* MAIN VIDEO AREA */
 
     body.ypt-focus-mode
       #primary {
@@ -105,7 +134,7 @@ function createFocusStyle() {
       width: 100% !important;
     }
 
-      //  HIDE COMMENTS
+    /* HIDE COMMENTS */
 
     body.ypt-focus-mode
       ytd-comments {
@@ -116,8 +145,8 @@ function createFocusStyle() {
       #related {
       display: none !important;
     }
- 
-      //  KEEP VIDEO
+
+    /* KEEP VIDEO */
 
     body.ypt-focus-mode
       #movie_player {
@@ -129,20 +158,23 @@ function createFocusStyle() {
       display: block !important;
     }
 
-      //  KEEP YPT CONTROLS
+    /* KEEP YPT CONTROLS */
 
     body.ypt-focus-mode
-    #ypt-control-bar,
+      #ypt-control-bar,
+
     body.ypt-focus-mode
-    .ypt-control-bar {
-    display: flex !important;
-  }
+      .ypt-control-bar {
+      display: flex !important;
+    }
   `;
 
   document.head.appendChild(focusStyleElement);
 }
 
-//  Apply Focus Mode
+// ============================================================
+// APPLY FOCUS MODE
+// ============================================================
 
 function applyFocusMode() {
   if (!document.body) {
@@ -154,34 +186,36 @@ function applyFocusMode() {
   const watchPage = isWatchPage();
 
   /*
-    Focus Mode is designed for
-    distraction-free watching.
-
-    On Home page we don't hide
-    the main feed because doing
-    so can create a blank screen.
-  */
+   * Focus Mode is designed for
+   * distraction-free watching.
+   *
+   * On Home page we don't hide
+   * the main feed because doing
+   * so can create a blank screen.
+   */
 
   if (focusModeEnabled && watchPage) {
     document.body.classList.add('ypt-focus-mode');
 
     document.body.classList.add('ypt-watch-focus');
 
-    console.log('🎯 Focus Mode applied: WATCH PAGE');
+    focusLog('🎯 Focus Mode applied: WATCH PAGE');
   } else {
     document.body.classList.remove('ypt-focus-mode');
 
     document.body.classList.remove('ypt-watch-focus');
 
     if (focusModeEnabled) {
-      console.log('🎯 Focus Mode active, but page is not a video');
+      focusLog('🎯 Focus Mode active, but page is not a video');
     } else {
-      console.log('🎯 Focus Mode applied: OFF');
+      focusLog('🎯 Focus Mode applied: OFF');
     }
   }
 }
 
-//  Disable Focus Mode
+// ============================================================
+// DISABLE FOCUS MODE
+// ============================================================
 
 function disableFocusMode() {
   if (!document.body) {
@@ -193,7 +227,9 @@ function disableFocusMode() {
   document.body.classList.remove('ypt-watch-focus');
 }
 
-//  SPA Navigation
+// ============================================================
+// SPA NAVIGATION
+// ============================================================
 
 let lastFocusUrl = window.location.href;
 
@@ -206,19 +242,21 @@ function handleFocusNavigation() {
 
   lastFocusUrl = currentUrl;
 
-  console.log('🔄 Focus Mode navigation detected:', currentUrl);
+  focusLog('🔄 Focus Mode navigation detected:', currentUrl);
 
   /*
-    Wait for YouTube to finish
-    rendering the new page.
-  */
+   * Wait for YouTube to finish
+   * rendering the new page.
+   */
 
   setTimeout(() => {
     applyFocusMode();
   }, 150);
 }
 
-//  Navigation Hooks
+// ============================================================
+// NAVIGATION HOOKS
+// ============================================================
 
 function patchFocusNavigation() {
   const originalPushState = history.pushState;
@@ -249,10 +287,12 @@ function patchFocusNavigation() {
     setTimeout(handleFocusNavigation, 50);
   });
 
-  console.log('🧭 Focus Mode navigation hooks installed');
+  focusLog('🧭 Focus Mode navigation hooks installed');
 }
 
-//  Storage Changes
+// ============================================================
+// STORAGE CHANGES
+// ============================================================
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local' || !changes[FOCUS_MODE_STORAGE_KEY]) {
@@ -263,29 +303,30 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
   applyFocusMode();
 
-  console.log(`🎯 Focus Mode changed: ${focusModeEnabled ? 'ON' : 'OFF'}`);
+  focusLog(`🎯 Focus Mode changed: ${focusModeEnabled ? 'ON' : 'OFF'}`);
 });
 
-//  Public API
+// ============================================================
+// PUBLIC API
+// ============================================================
 
 window.youtubePowerTools = {
   ...(window.youtubePowerTools || {}),
 
   setFocusModeEnabled,
-
   isFocusModeEnabled,
-
   applyFocusMode,
-
   disableFocusMode,
 };
 
-//  Initialize
+// ============================================================
+// INITIALIZE
+// ============================================================
 
 (async function initFocusMode() {
   await loadFocusModeSettings();
 
   patchFocusNavigation();
 
-  console.log('🎯 YouTube Power Tools - Focus Mode loaded');
+  focusLog('🎯 YouTube Power Tools - Focus Mode loaded');
 })();
