@@ -1,1 +1,1 @@
-console.log('⚡ YouTube Power Tools service worker started!');
+// YouTube Power Tools background service worker

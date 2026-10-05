@@ -388,8 +388,6 @@ async function saveSettings() {
 
     showSaveStatus('Settings saved', 'success');
   } catch (error) {
-    console.error('[YPT Popup] Failed to save settings:', error);
-
     showSaveStatus('Failed to save settings', 'error');
   }
 }
@@ -461,8 +459,6 @@ async function handleReset() {
 
     showSaveStatus('Settings reset', 'success');
   } catch (error) {
-    console.error('[YPT Popup] Failed to reset settings:', error);
-
     showSaveStatus('Failed to reset settings', 'error');
   }
 }
@@ -530,7 +526,5 @@ resetSettings.addEventListener('click', handleReset);
 // ============================================================
 
 loadSettings().catch((error) => {
-  console.error('[YPT Popup] Failed to load settings:', error);
-
   showSaveStatus('Failed to load settings', 'error');
 });

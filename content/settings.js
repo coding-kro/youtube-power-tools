@@ -5,7 +5,7 @@
     enabled: true,
 
     // Development / debugging
-    debug: true,
+    debug: false,
 
     playback: {
       rememberSpeed: true,
@@ -86,7 +86,6 @@
 
   async function saveSettings(updates) {
     const current = await getSettings();
-
     const updated = mergeSettings(current, updates);
 
     await chrome.storage.local.set({
@@ -108,7 +107,6 @@
     const current = await getSettings();
 
     const parts = path.split('.');
-
     let target = current;
 
     for (let i = 0; i < parts.length - 1; i++) {
