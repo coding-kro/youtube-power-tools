@@ -23,17 +23,22 @@
         "content/settings.js",
         "content/screenshot.js",
         "content/timestamp.js",
+
         "content/video-tools.js",
         "content/video-tools-ui.js",
+
+        "content/bookmarks.js",
+        "content/queue.js",
+
         "content/controls.js",
+
         "content/shorts-cleaner.js",
         "content/recommendation-cleaner.js",
         "content/ui-controls.js",
         "content/focus-mode.js",
         "content/mini-player.js",
         "content/smart-resume.js",
-        "content/bookmarks.js",
-        "content/queue.js",
+
         "content/content.js"
       ],
 

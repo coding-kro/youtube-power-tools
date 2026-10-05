@@ -49,6 +49,9 @@
   const MAX_SPEED = 10;
   const SPEED_STEP = 0.25;
 
+  const MIN_SEEK = 1;
+  const MAX_SEEK = 600;
+
   const FALLBACK_DEFAULT_SPEED = 1;
 
   const KEYBOARD_CONFIG = {
@@ -93,7 +96,7 @@
   // =========================================================
 
   function mergeSettings(settings) {
-    const source = settings || {};
+    const source = settings && typeof settings === 'object' ? settings : {};
 
     return {
       ...FALLBACK_SETTINGS,
@@ -138,7 +141,7 @@
           'youtubePowerToolsSettings',
         );
 
-        currentSettings = mergeSettings(result.youtubePowerToolsSettings);
+        currentSettings = mergeSettings(result?.youtubePowerToolsSettings);
 
         return currentSettings;
       }
@@ -164,6 +167,97 @@
   }
 
   // =========================================================
+  // SEEK SETTINGS
+  // =========================================================
+
+  function getSeekAmount(direction) {
+    const settings = currentSettings || mergeSettings(FALLBACK_SETTINGS);
+
+    const rawValue =
+      direction === 'forward'
+        ? settings?.playback?.seekForward
+        : settings?.playback?.seekBackward;
+
+    let value = Number(rawValue);
+
+    if (!Number.isFinite(value)) {
+      value = 10;
+    }
+
+    value = Math.min(MAX_SEEK, Math.max(MIN_SEEK, value));
+
+    return value;
+  }
+
+  async function refreshSeekSettings() {
+    const settings = await getYPTSettings(true);
+
+    return {
+      forward: getSeekAmountFromSettings(settings, 'forward'),
+      backward: getSeekAmountFromSettings(settings, 'backward'),
+    };
+  }
+
+  function getSeekAmountFromSettings(settings, direction) {
+    const rawValue =
+      direction === 'forward'
+        ? settings?.playback?.seekForward
+        : settings?.playback?.seekBackward;
+
+    let value = Number(rawValue);
+
+    if (!Number.isFinite(value)) {
+      value = 10;
+    }
+
+    return Math.min(MAX_SEEK, Math.max(MIN_SEEK, value));
+  }
+
+  // =========================================================
+  // SEEK VIDEO
+  // =========================================================
+
+  async function seekVideo(direction) {
+    if (!currentVideo) {
+      contentWarn('❌ No video detected');
+
+      return;
+    }
+
+    const settings = await getYPTSettings();
+
+    const amount = getSeekAmountFromSettings(settings, direction);
+
+    const currentTime = Number(currentVideo.currentTime);
+
+    if (!Number.isFinite(currentTime)) {
+      return;
+    }
+
+    let newTime;
+
+    if (direction === 'forward') {
+      newTime = currentTime + amount;
+    } else {
+      newTime = currentTime - amount;
+    }
+
+    if (Number.isFinite(currentVideo.duration)) {
+      newTime = Math.min(currentVideo.duration, newTime);
+    }
+
+    newTime = Math.max(0, newTime);
+
+    currentVideo.currentTime = newTime;
+
+    contentLog(
+      direction === 'forward'
+        ? `⏩ Seek forward ${amount}s | ${newTime.toFixed(2)}s`
+        : `⏪ Seek backward ${amount}s | ${newTime.toFixed(2)}s`,
+    );
+  }
+
+  // =========================================================
   // VIDEO DETECTION
   // =========================================================
 
@@ -174,7 +268,6 @@
       return null;
     }
 
-    // Prefer visible and ready video
     for (const video of videos) {
       const rect = video.getBoundingClientRect();
 
@@ -189,11 +282,13 @@
   function clearSpeedRestoreTimers() {
     if (speedRestoreTimer1) {
       clearTimeout(speedRestoreTimer1);
+
       speedRestoreTimer1 = null;
     }
 
     if (speedRestoreTimer2) {
       clearTimeout(speedRestoreTimer2);
+
       speedRestoreTimer2 = null;
     }
   }
@@ -203,17 +298,16 @@
       return;
     }
 
-    // Same video element is already active
     if (video === currentVideo) {
       return;
     }
 
-    // Clear timers belonging to previous video
     clearSpeedRestoreTimers();
 
     currentVideo = video;
 
     contentLog('🎬 Video detected');
+
     contentLog('🌐 Page:', window.location.href);
 
     // =======================================================
@@ -222,9 +316,13 @@
 
     if (!video.dataset.youtubePowerToolsSetup) {
       video.addEventListener('play', handlePlay);
+
       video.addEventListener('pause', handlePause);
+
       video.addEventListener('loadedmetadata', handleMetadata);
+
       video.addEventListener('ended', handleEnded);
+
       video.addEventListener('timeupdate', handleLoop);
 
       video.dataset.youtubePowerToolsSetup = 'true';
@@ -333,12 +431,10 @@
     try {
       const settings = await getYPTSettings();
 
-      // Make sure this video is still active
       if (video !== currentVideo) {
         return;
       }
 
-      // Extension disabled
       if (settings.enabled === false) {
         return;
       }
@@ -346,10 +442,6 @@
       const rememberSpeed = settings.playback?.rememberSpeed !== false;
 
       const configuredDefault = await getConfiguredDefaultSpeed();
-
-      // =====================================================
-      // REMEMBER SPEED ON
-      // =====================================================
 
       if (rememberSpeed && isExtensionContextValid()) {
         chrome.storage.local.get(['globalSpeed'], (result) => {
@@ -403,10 +495,6 @@
 
         return;
       }
-
-      // =====================================================
-      // REMEMBER SPEED OFF
-      // =====================================================
 
       contentLog(`⚡ Using default speed: ${configuredDefault}x`);
 
@@ -541,6 +629,19 @@
           contentLog(`⚡ New default speed applied: ${speed}x`);
         }
       }
+
+      // Refresh seek settings immediately.
+      // Arrow keys will use the new values
+      // without requiring a page reload.
+      currentSettings = mergeSettings(newSettings);
+
+      const forward = getSeekAmountFromSettings(currentSettings, 'forward');
+
+      const backward = getSeekAmountFromSettings(currentSettings, 'backward');
+
+      contentLog(`⏩ Seek forward: ${forward}s`);
+
+      contentLog(`⏪ Seek backward: ${backward}s`);
     });
 
     contentLog('👂 Settings change listener started');
@@ -647,6 +748,7 @@
     }
 
     loopEnd = currentTime;
+
     loopEnabled = true;
 
     contentLog(`🟢 Loop B set: ${loopEnd.toFixed(3)}s`);
@@ -716,7 +818,9 @@
       return;
     }
 
+    // =======================================================
     // A-B LOOP
+    // =======================================================
 
     if (event.shiftKey && event.key.toLowerCase() === 'a') {
       event.preventDefault();
@@ -754,7 +858,9 @@
       return;
     }
 
+    // =======================================================
     // FRAME CONTROLS
+    // =======================================================
 
     if (event.shiftKey && event.key === 'ArrowRight') {
       event.preventDefault();
@@ -780,7 +886,37 @@
       return;
     }
 
+    // =======================================================
+    // NORMAL SEEK CONTROLS
+    // =======================================================
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('⏩ Seeking forward');
+
+      seekVideo('forward');
+
+      return;
+    }
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      contentLog('⏪ Seeking backward');
+
+      seekVideo('backward');
+
+      return;
+    }
+
+    // =======================================================
     // SPEED CONTROLS
+    // =======================================================
 
     switch (event.key) {
       case ']':
@@ -829,6 +965,8 @@
     document.addEventListener('keydown', handleKeyboard, true);
 
     keyboardListenerAttached = true;
+
+    contentLog('⌨️ Keyboard listener attached');
   }
 
   // =========================================================
@@ -850,6 +988,10 @@
 
     nextFrame,
     previousFrame,
+
+    seekForward: () => seekVideo('forward'),
+
+    seekBackward: () => seekVideo('backward'),
 
     setLoopStart,
     setLoopEnd,
@@ -903,6 +1045,7 @@
 
     if (navigationTimer) {
       clearTimeout(navigationTimer);
+
       navigationTimer = null;
     }
 
@@ -979,11 +1122,13 @@
   function cleanup() {
     if (navigationTimer) {
       clearTimeout(navigationTimer);
+
       navigationTimer = null;
     }
 
     if (navigationInterval) {
       clearInterval(navigationInterval);
+
       navigationInterval = null;
     }
 
@@ -1018,10 +1163,6 @@
       listenForSettingsChanges();
     });
 
-  // =========================================================
-  // URL CHECK
-  // =========================================================
-
   navigationInterval = setInterval(detectNavigation, NAVIGATION_CHECK_INTERVAL);
 
   // =========================================================
@@ -1038,7 +1179,9 @@
 
   contentLog('⌨️ Custom keyboard controls started');
 
-  contentLog('⚡ Speed shortcuts: [ ] \\');
+  contentLog('⚡ Speed shortcuts: [ ] ');
+
+  contentLog('⏩ Seek shortcuts: ← / →');
 
   contentLog('🎞️ Frame shortcuts: Shift + ← / →');
 

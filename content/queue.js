@@ -5,7 +5,9 @@
 
   let yptQueue = [];
 
-  // LOGGER HELPERS
+  // =================================
+  // LOGGER
+  // =================================
 
   function queueLog(...args) {
     window.youtubePowerToolsLogger?.log(...args);
@@ -19,7 +21,9 @@
     window.youtubePowerToolsLogger?.error(...args);
   }
 
+  // =================================
   // STORAGE
+  // =================================
 
   async function loadQueue() {
     try {
@@ -52,7 +56,6 @@
         yptQueue.map((item) => item.title),
       );
 
-      // Notify controls.js immediately.
       window.dispatchEvent(
         new CustomEvent('ypt-queue-updated', {
           detail: {
@@ -60,8 +63,6 @@
           },
         }),
       );
-
-      queueLog('📢 Queue update event dispatched');
 
       return true;
     } catch (error) {
@@ -71,7 +72,9 @@
     }
   }
 
-  // VIDEO DETECTION
+  // =================================
+  // CURRENT VIDEO
+  // =================================
 
   function getCurrentQueueVideo() {
     try {
@@ -84,11 +87,11 @@
       }
 
       if (url.pathname.startsWith('/shorts/')) {
-        videoId = url.pathname.split('/shorts/')[1]?.split('/')[0];
+        videoId = url.pathname.split('/shorts/')[1]?.split('/')[0] || null;
       }
 
       if (url.pathname.startsWith('/live/')) {
-        videoId = url.pathname.split('/live/')[1]?.split('/')[0];
+        videoId = url.pathname.split('/live/')[1]?.split('/')[0] || null;
       }
 
       if (!videoId) {
@@ -111,6 +114,10 @@
     }
   }
 
+  // =================================
+  // TITLE
+  // =================================
+
   function getCurrentVideoTitle() {
     const titleElement =
       document.querySelector('h1.ytd-watch-metadata') ||
@@ -120,7 +127,9 @@
     return titleElement?.textContent?.trim() || 'YouTube Video';
   }
 
-  // ADD VIDEO
+  // =================================
+  // ADD
+  // =================================
 
   async function addToQueue() {
     const current = getCurrentQueueVideo();
@@ -143,9 +152,15 @@
 
     const queueItem = {
       id: crypto.randomUUID(),
+
       videoId: current.videoId,
+
       title: getCurrentVideoTitle(),
-      url: `https://www.youtube.com/watch?v=${current.videoId}`,
+
+      url: `https://www.youtube.com/watch?v=${encodeURIComponent(
+        current.videoId,
+      )}`,
+
       addedAt: Date.now(),
     };
 
@@ -162,7 +177,9 @@
     return true;
   }
 
-  // REMOVE VIDEO
+  // =================================
+  // REMOVE
+  // =================================
 
   async function removeFromQueue(queueId) {
     const oldLength = yptQueue.length;
@@ -184,7 +201,9 @@
     return true;
   }
 
-  // CLEAR QUEUE
+  // =================================
+  // CLEAR
+  // =================================
 
   async function clearQueue() {
     yptQueue = [];
@@ -200,13 +219,17 @@
     return true;
   }
 
-  // GET QUEUE
+  // =================================
+  // GET
+  // =================================
 
   function getQueue() {
     return [...yptQueue];
   }
 
-  // PLAY QUEUED VIDEO
+  // =================================
+  // PLAY
+  // =================================
 
   function playQueueItem(queueId) {
     const item = yptQueue.find((queueItem) => queueItem.id === queueId);
@@ -222,7 +245,9 @@
     return true;
   }
 
-  // MOVE ITEM
+  // =================================
+  // MOVE
+  // =================================
 
   async function moveQueueItem(queueId, direction) {
     const index = yptQueue.findIndex((item) => item.id === queueId);
@@ -231,7 +256,7 @@
       return null;
     }
 
-    const newIndex = index + direction;
+    const newIndex = index + Number(direction);
 
     if (newIndex < 0 || newIndex >= yptQueue.length) {
       return null;
@@ -250,12 +275,12 @@
       return null;
     }
 
-    queueLog('🔄 Queue reordered:', yptQueue);
-
     return [...yptQueue];
   }
 
+  // =================================
   // GLOBAL API
+  // =================================
 
   if (
     !window.youtubePowerTools ||
@@ -273,7 +298,9 @@
     moveQueueItem,
   });
 
+  // =================================
   // INITIALIZE
+  // =================================
 
   loadQueue();
 

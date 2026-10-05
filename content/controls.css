@@ -1,7 +1,11 @@
-/* YOUTUBE POWER TOOLS
-   CUSTOM CONTROL BAR */
+/* ============================================================
+   YOUTUBE POWER TOOLS
+   CUSTOM CONTROL BAR
+   ============================================================ */
 
-/* CONTROL BAR */
+/* ============================================================
+   CONTROL BAR
+   ============================================================ */
 
 .ypt-control-bar {
   position: absolute !important;
@@ -56,34 +60,42 @@
     transform 0.2s ease !important;
 }
 
-/* CONTROL BAR HIDDEN
-   IMPORTANT: overrides display:flex !important */
+/* ============================================================
+   HIDDEN CONTROL BAR
+   ============================================================ */
 
 .ypt-control-bar.ypt-controls-hidden {
   display: none !important;
 }
 
-/* CONTROL BAR HOVER */
+/* ============================================================
+   CONTROL BAR HOVER
+   ============================================================ */
+
 .ypt-control-bar:hover {
   transform: translateX(-50%) translateY(-2px) !important;
 }
 
-/* IMPORTANT YOUTUBE CSS OVERRIDE */
+/* ============================================================
+   GLOBAL CONTROL BAR OVERRIDE
+   ============================================================ */
+
 .ypt-control-bar,
 .ypt-control-bar *,
 .ypt-control-bar button {
   box-sizing: border-box !important;
 }
 
-/* BUTTON */
+/* ============================================================
+   BUTTON
+   ============================================================ */
+
 .ypt-control-button {
   position: relative !important;
 
   flex: 0 0 auto !important;
 
   display: flex !important;
-
-  flex-direction: row !important;
 
   align-items: center !important;
   justify-content: center !important;
@@ -107,6 +119,7 @@
   color: #fff !important;
 
   font-family: Arial, Helvetica, sans-serif !important;
+
   font-size: 13px !important;
   font-weight: 500 !important;
 
@@ -135,7 +148,9 @@
   transform: scale(0.94) !important;
 }
 
-/* SPEED DISPLAY */
+/* ============================================================
+   SPEED DISPLAY
+   ============================================================ */
 
 .ypt-speed-display {
   flex: 0 0 auto !important;
@@ -161,7 +176,9 @@
   white-space: nowrap !important;
 }
 
-/* SEPARATOR */
+/* ============================================================
+   SEPARATOR
+   ============================================================ */
 
 .ypt-separator {
   flex: 0 0 1px !important;
@@ -179,7 +196,9 @@
   background: rgba(255, 255, 255, 0.16) !important;
 }
 
-/*  LOOP STATUS */
+/* ============================================================
+   LOOP BUTTONS
+   ============================================================ */
 
 .ypt-loop-button.active {
   background: rgba(255, 60, 60, 0.25) !important;
@@ -193,7 +212,9 @@
   background: rgba(70, 220, 130, 0.25) !important;
 }
 
-/*  TOOLTIP */
+/* ============================================================
+   TOOLTIP
+   ============================================================ */
 
 .ypt-control-button[data-tooltip]::after {
   content: attr(data-tooltip);
@@ -234,14 +255,18 @@
   opacity: 1;
 }
 
-/*  TOOLTIP DISABLED */
+/* ============================================================
+   TOOLTIP DISABLED
+   ============================================================ */
 
 .ypt-control-bar.ypt-tooltips-disabled
   .ypt-control-button[data-tooltip]::after {
   display: none !important;
 }
 
-/*  COMPACT CONTROLS */
+/* ============================================================
+   COMPACT CONTROLS
+   ============================================================ */
 
 .ypt-control-bar.ypt-compact-controls {
   gap: 3px !important;
@@ -277,14 +302,87 @@
   line-height: 25px !important;
 }
 
-.ypt-control-bar.ypt-compact-controls .ypt-separator {
-  height: 16px !important;
-  min-height: 16px !important;
+/* ============================================================
+   MORE MENU
+   ============================================================ */
 
-  margin: 0 2px !important;
+.ypt-more-menu {
+  position: absolute !important;
+
+  right: 0 !important;
+  bottom: 52px !important;
+
+  width: 210px !important;
+  min-width: 190px !important;
+  max-width: 260px !important;
+
+  padding: 6px !important;
+
+  display: none;
+
+  background: rgba(15, 15, 15, 0.98) !important;
+
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+
+  border-radius: 9px !important;
+
+  backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 10px 35px rgba(0, 0, 0, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+
+  color: #fff !important;
+
+  z-index: 1000000 !important;
+
+  box-sizing: border-box !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
 }
 
-/* BOOKMARK BUTTON */
+.ypt-more-menu button {
+  width: 100% !important;
+
+  min-height: 36px !important;
+
+  display: block !important;
+
+  margin: 2px 0 !important;
+  padding: 8px 10px !important;
+
+  border: none !important;
+
+  border-radius: 6px !important;
+
+  background: transparent !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  font-size: 13px !important;
+
+  line-height: 1.2 !important;
+
+  text-align: left !important;
+
+  cursor: pointer !important;
+
+  box-sizing: border-box !important;
+}
+
+.ypt-more-menu button:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.ypt-more-menu button:active {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ============================================================
+   BOOKMARK BUTTON
+   ============================================================ */
 
 .ypt-bookmark-button {
   font-size: 14px !important;
@@ -294,29 +392,317 @@
   background: rgba(255, 210, 60, 0.18) !important;
 }
 
-/*  BOOKMARK PANEL */
+/* ============================================================
+   QUEUE BUTTON
+   ============================================================ */
 
-.ypt-bookmark-panel {
-  position: absolute;
+.ypt-queue-button {
+  font-size: 14px !important;
+}
 
-  right: 14px;
-  bottom: 105px;
+/* ============================================================
+   COMMON POPUP PANEL
+   ============================================================ */
 
-  width: 340px;
-  max-width: calc(100% - 28px);
-
-  max-height: 420px;
+.ypt-popup-panel {
+  position: fixed !important;
 
   display: none;
-  flex-direction: column;
 
-  overflow: hidden;
+  flex-direction: column !important;
 
-  background: rgba(15, 15, 15, 0.97);
+  overflow: hidden !important;
 
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-sizing: border-box !important;
 
-  border-radius: 12px;
+  background: rgba(15, 15, 15, 0.98) !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+
+  border-radius: 12px !important;
+
+  backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.55),
+    0 2px 12px rgba(0, 0, 0, 0.35);
+
+  z-index: 1000000 !important;
+}
+
+/* ============================================================
+   POPUP HEADER
+   ============================================================ */
+
+.ypt-popup-header {
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: space-between !important;
+
+  gap: 10px !important;
+
+  width: 100% !important;
+
+  min-height: 48px !important;
+
+  padding: 8px 10px !important;
+
+  margin: 0 !important;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+
+  box-sizing: border-box !important;
+}
+
+.ypt-popup-header .ypt-popup-title {
+  flex: 1 !important;
+
+  min-width: 0 !important;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+
+  color: #fff !important;
+
+  font-size: 15px !important;
+
+  font-weight: 700 !important;
+
+  line-height: 1.2 !important;
+
+  overflow: hidden !important;
+
+  text-overflow: ellipsis !important;
+
+  white-space: nowrap !important;
+}
+/* ============================================================
+   POPUP HEADER ACTIONS
+   ============================================================ */
+
+.ypt-popup-header-actions {
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: flex-end !important;
+
+  gap: 5px !important;
+
+  flex: 0 0 auto !important;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+}
+
+/* ============================================================
+   POPUP ADD BUTTON
+   ============================================================ */
+
+.ypt-popup-add {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: center !important;
+
+  flex: 0 0 30px !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  border: none !important;
+
+  border-radius: 6px !important;
+
+  background: rgba(255, 255, 255, 0.08) !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  font-size: 20px !important;
+
+  font-weight: 400 !important;
+
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+
+  outline: none !important;
+
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease !important;
+}
+
+.ypt-popup-add:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.ypt-popup-add:active {
+  transform: scale(0.92) !important;
+}
+
+/* ============================================================
+   POPUP CLOSE BUTTON
+   ============================================================ */
+
+.ypt-popup-header-actions .ypt-popup-close {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: center !important;
+
+  flex: 0 0 30px !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  border: none !important;
+
+  border-radius: 6px !important;
+
+  background: rgba(255, 255, 255, 0.08) !important;
+
+  color: #fff !important;
+
+  font-size: 18px !important;
+
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+
+  outline: none !important;
+
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease !important;
+}
+
+.ypt-popup-header-actions .ypt-popup-close:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.ypt-popup-header-actions .ypt-popup-close:active {
+  transform: scale(0.92) !important;
+}
+
+/* ============================================================
+   POPUP TITLE FALLBACK
+   ============================================================ */
+
+.ypt-popup-title {
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* ============================================================
+   POPUP CLOSE BUTTON
+   ============================================================ */
+
+.ypt-popup-close {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: center !important;
+
+  flex: 0 0 30px !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  border: none !important;
+
+  border-radius: 6px !important;
+
+  background: rgba(255, 255, 255, 0.08) !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  font-size: 18px !important;
+
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+
+  outline: none !important;
+
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease !important;
+}
+
+.ypt-popup-close:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.ypt-popup-close:active {
+  transform: scale(0.92) !important;
+}
+
+/* ============================================================
+   BOOKMARK PANEL
+   ============================================================ */
+
+#ypt-bookmark-panel,
+.ypt-bookmark-panel {
+  position: fixed !important;
+
+  right: 20px !important;
+  bottom: 90px !important;
+
+  width: 340px !important;
+
+  max-width: calc(100vw - 40px) !important;
+
+  max-height: 420px !important;
+
+  display: none;
+
+  flex-direction: column !important;
+
+  overflow: hidden !important;
+
+  background: rgba(15, 15, 15, 0.97) !important;
+
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+
+  border-radius: 12px !important;
 
   backdrop-filter: blur(14px);
 
@@ -324,559 +710,490 @@
     0 10px 35px rgba(0, 0, 0, 0.55),
     0 2px 10px rgba(0, 0, 0, 0.35);
 
-  z-index: 1000000;
+  z-index: 1000000 !important;
 
-  color: #fff;
+  color: #fff !important;
 
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Arial, Helvetica, sans-serif !important;
 
-  box-sizing: border-box;
+  box-sizing: border-box !important;
 }
 
-/* BOOKMARK HEADER */
+/* ============================================================
+   BOOKMARK HEADER
+   ============================================================ */
 
-.ypt-bookmark-header {
-  display: flex;
+#ypt-bookmark-panel .ypt-popup-header {
+  display: flex !important;
 
-  align-items: center;
-  justify-content: space-between;
+  align-items: center !important;
 
-  padding: 12px 14px;
+  justify-content: space-between !important;
 
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100% !important;
+
+  min-height: 48px !important;
+
+  padding: 8px 10px !important;
+
+  box-sizing: border-box !important;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
-.ypt-bookmark-title {
-  font-size: 14px;
-  font-weight: 700;
+#ypt-bookmark-panel .ypt-popup-header .ypt-popup-title {
+  padding: 0 !important;
+
+  border: none !important;
+
+  font-size: 14px !important;
 }
 
-.ypt-bookmark-close {
-  width: 30px;
-  height: 30px;
+/* ============================================================
+   BOOKMARK LIST
+   ============================================================ */
 
-  display: flex;
-  align-items: center;
-  justify-content: center;
+#ypt-bookmark-panel .ypt-bookmark-list {
+  display: flex !important;
 
-  padding: 0;
+  flex-direction: column !important;
 
-  border: none;
-  border-radius: 6px;
+  gap: 7px !important;
 
-  background: rgba(255, 255, 255, 0.08);
+  padding: 10px !important;
 
-  color: #fff;
+  overflow-y: auto !important;
 
-  font-size: 18px;
+  min-height: 70px !important;
 
-  cursor: pointer;
+  max-height: 320px !important;
 
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
+  box-sizing: border-box !important;
 }
 
-.ypt-bookmark-close:hover {
-  background: rgba(255, 255, 255, 0.18);
-
-  transform: scale(1.05);
-}
-
-/*  BOOKMARK ACTIONS */
-
-.ypt-bookmark-actions {
-  padding: 10px 12px;
-
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ypt-add-bookmark-main {
-  width: 100%;
-
-  min-height: 36px;
-
-  border: none;
-  border-radius: 7px;
-
-  background: rgba(255, 255, 255, 0.1);
-
-  color: #fff;
-
-  font-size: 12px;
-  font-weight: 600;
-
-  cursor: pointer;
-
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.ypt-add-bookmark-main:hover {
-  background: rgba(255, 255, 255, 0.18);
-
-  transform: translateY(-1px);
-}
-
-.ypt-add-bookmark-main:active {
-  transform: scale(0.98);
-}
-
-/*  BOOKMARK LIST */
-
-.ypt-bookmark-list {
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 7px;
-
-  padding: 10px;
-
-  overflow-y: auto;
-
-  min-height: 70px;
-  max-height: 320px;
-}
-
-.ypt-bookmark-list::-webkit-scrollbar {
+#ypt-bookmark-panel .ypt-bookmark-list::-webkit-scrollbar {
   width: 6px;
 }
 
-.ypt-bookmark-list::-webkit-scrollbar-track {
+#ypt-bookmark-panel .ypt-bookmark-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.ypt-bookmark-list::-webkit-scrollbar-thumb {
+#ypt-bookmark-panel .ypt-bookmark-list::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.2);
 
   border-radius: 10px;
 }
 
-.ypt-bookmark-list::-webkit-scrollbar-thumb:hover {
+#ypt-bookmark-panel .ypt-bookmark-list::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.35);
 }
 
-/* BOOKMARK ITEM */
+/* ============================================================
+   BOOKMARK ITEM
+   ============================================================ */
 
-.ypt-bookmark-item {
-  display: flex;
+#ypt-bookmark-panel .ypt-bookmark-item {
+  display: flex !important;
 
-  align-items: center;
-  justify-content: space-between;
+  align-items: center !important;
 
-  gap: 10px;
+  justify-content: space-between !important;
 
-  padding: 10px;
+  gap: 10px !important;
 
-  background: rgba(255, 255, 255, 0.055);
+  padding: 10px !important;
 
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.055) !important;
 
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+
+  border-radius: 8px !important;
 
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
 }
 
-.ypt-bookmark-item:hover {
-  background: rgba(255, 255, 255, 0.09);
+#ypt-bookmark-panel .ypt-bookmark-item:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
 
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-/* BOOKMARK INFORMATION */
+/* ============================================================
+   BOOKMARK INFO
+   ============================================================ */
 
-.ypt-bookmark-item-info {
-  min-width: 0;
+#ypt-bookmark-panel .ypt-bookmark-info {
+  min-width: 0 !important;
 
-  flex: 1;
+  flex: 1 !important;
 }
 
-.ypt-bookmark-item-title {
-  overflow: hidden;
+#ypt-bookmark-panel .ypt-bookmark-title {
+  overflow: hidden !important;
 
-  text-overflow: ellipsis;
+  text-overflow: ellipsis !important;
 
-  white-space: nowrap;
+  white-space: nowrap !important;
 
-  color: #fff;
+  color: #fff !important;
 
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12px !important;
 
-  line-height: 1.4;
+  font-weight: 600 !important;
+
+  line-height: 1.4 !important;
 }
 
-.ypt-bookmark-item-time {
-  margin-top: 4px;
+#ypt-bookmark-panel .ypt-bookmark-time {
+  margin-top: 4px !important;
 
-  color: rgba(255, 255, 255, 0.58);
+  color: rgba(255, 255, 255, 0.58) !important;
 
-  font-size: 11px;
+  font-size: 11px !important;
 }
 
-/* BOOKMARK ITEM ACTIONS */
+/* ============================================================
+   BOOKMARK ACTIONS
+   ============================================================ */
 
-.ypt-bookmark-item-actions {
-  display: flex;
+#ypt-bookmark-panel .ypt-bookmark-actions {
+  display: flex !important;
 
-  align-items: center;
+  align-items: center !important;
 
-  gap: 5px;
+  gap: 5px !important;
 
-  flex-shrink: 0;
+  padding: 0 !important;
+
+  border: none !important;
+
+  flex-shrink: 0 !important;
 }
 
-.ypt-bookmark-jump,
-.ypt-bookmark-delete {
-  width: 29px;
-  height: 29px;
+#ypt-bookmark-panel .ypt-bookmark-actions button {
+  width: 29px !important;
+  min-width: 29px !important;
 
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 29px !important;
+  min-height: 29px !important;
 
-  padding: 0;
+  display: flex !important;
 
-  border: none;
-  border-radius: 6px;
+  align-items: center !important;
+  justify-content: center !important;
 
-  background: rgba(255, 255, 255, 0.08);
+  padding: 0 !important;
 
-  color: #fff;
+  margin: 0 !important;
 
-  font-size: 12px;
+  border: none !important;
 
-  cursor: pointer;
+  border-radius: 6px !important;
+
+  background: rgba(255, 255, 255, 0.08) !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  font-size: 12px !important;
+
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+}
+
+#ypt-bookmark-panel .ypt-bookmark-actions button:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ============================================================
+   BOOKMARK EMPTY STATE
+   ============================================================ */
+
+#ypt-bookmark-panel .ypt-empty-state {
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: center !important;
+
+  min-height: 100px !important;
+
+  padding: 20px !important;
+
+  color: rgba(255, 255, 255, 0.6) !important;
+
+  font-size: 12px !important;
+
+  text-align: center !important;
+}
+
+/* ============================================================
+   QUEUE PANEL
+   ============================================================ */
+
+#ypt-queue-panel,
+.ypt-queue-panel {
+  position: fixed !important;
+
+  right: 20px !important;
+  bottom: 90px !important;
+
+  width: 390px !important;
+
+  max-width: calc(100vw - 40px) !important;
+
+  max-height: 70vh !important;
+
+  display: none;
+
+  flex-direction: column !important;
+
+  overflow: hidden !important;
+
+  background: rgba(15, 15, 15, 0.98) !important;
+
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+
+  border-radius: 12px !important;
+
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.5),
+    0 2px 12px rgba(0, 0, 0, 0.35);
+
+  backdrop-filter: blur(14px);
+
+  z-index: 1000000 !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  box-sizing: border-box !important;
+}
+
+/* ============================================================
+   QUEUE HEADER
+   ============================================================ */
+
+#ypt-queue-panel .ypt-popup-header {
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: space-between !important;
+
+  width: 100% !important;
+
+  min-height: 48px !important;
+
+  padding: 8px 10px !important;
+
+  box-sizing: border-box !important;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+#ypt-queue-panel .ypt-popup-header .ypt-popup-title {
+  padding: 0 !important;
+
+  border: none !important;
+
+  font-size: 15px !important;
+}
+
+/* ============================================================
+   QUEUE LIST
+   ============================================================ */
+
+#ypt-queue-panel .ypt-queue-list {
+  display: flex !important;
+
+  flex-direction: column !important;
+
+  overflow-y: auto !important;
+
+  max-height: 50vh !important;
+
+  min-height: 0 !important;
+
+  padding: 0 !important;
+
+  box-sizing: border-box !important;
+}
+
+#ypt-queue-panel .ypt-queue-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+#ypt-queue-panel .ypt-queue-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#ypt-queue-panel .ypt-queue-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+
+  border-radius: 10px;
+}
+
+#ypt-queue-panel .ypt-queue-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* ============================================================
+   QUEUE ITEM
+   ============================================================ */
+
+#ypt-queue-panel .ypt-queue-item {
+  display: flex !important;
+
+  flex-direction: row !important;
+
+  align-items: center !important;
+
+  justify-content: space-between !important;
+
+  gap: 10px !important;
+
+  width: 100% !important;
+
+  padding: 10px 12px !important;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+
+  order: initial !important;
+
+  box-sizing: border-box !important;
+}
+
+#ypt-queue-panel .ypt-queue-item:first-child {
+  border-top: none !important;
+}
+
+#ypt-queue-panel .ypt-queue-item:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* ============================================================
+   QUEUE TITLE
+   ============================================================ */
+
+#ypt-queue-panel .ypt-queue-title {
+  flex: 1 !important;
+
+  min-width: 0 !important;
+
+  overflow: hidden !important;
+
+  text-overflow: ellipsis !important;
+
+  white-space: nowrap !important;
+
+  color: #fff !important;
+
+  font-size: 13px !important;
+
+  line-height: 1.35 !important;
+}
+
+/* ============================================================
+   QUEUE ACTIONS
+   ============================================================ */
+
+#ypt-queue-panel .ypt-queue-actions {
+  display: flex !important;
+
+  align-items: center !important;
+
+  justify-content: flex-end !important;
+
+  gap: 5px !important;
+
+  padding: 0 !important;
+
+  margin: 0 !important;
+
+  flex-shrink: 0 !important;
+}
+
+#ypt-queue-panel .ypt-queue-actions button {
+  width: 29px !important;
+  min-width: 29px !important;
+
+  height: 29px !important;
+  min-height: 29px !important;
+
+  display: flex !important;
+
+  align-items: center !important;
+  justify-content: center !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  border: none !important;
+
+  border-radius: 6px !important;
+
+  background: rgba(255, 255, 255, 0.08) !important;
+
+  color: #fff !important;
+
+  font-family: Arial, Helvetica, sans-serif !important;
+
+  font-size: 12px !important;
+
+  line-height: 1 !important;
+
+  cursor: pointer !important;
+
+  outline: none !important;
 
   transition:
     background 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease !important;
 }
 
-.ypt-bookmark-jump:hover {
-  background: rgba(80, 180, 255, 0.2);
-
-  transform: translateY(-1px);
+#ypt-queue-panel .ypt-queue-actions button:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
-.ypt-bookmark-delete:hover {
-  background: rgba(255, 70, 70, 0.2);
-
-  transform: translateY(-1px);
+#ypt-queue-panel .ypt-queue-actions button:active {
+  transform: scale(0.92) !important;
 }
 
-.ypt-bookmark-jump:active,
-.ypt-bookmark-delete:active {
-  transform: scale(0.94);
+/* ============================================================
+   QUEUE EMPTY STATE
+   ============================================================ */
+
+#ypt-queue-panel .ypt-empty-state {
+  padding: 30px 20px !important;
+
+  color: rgba(255, 255, 255, 0.55) !important;
+
+  font-size: 13px !important;
+
+  text-align: center !important;
 }
 
-/* EMPTY BOOKMARK STATE */
+/* ============================================================
+   QUEUE / BOOKMARK PANEL VISIBILITY
+   JS CONTROLS display DIRECTLY
+   ============================================================ */
 
-.ypt-bookmark-empty {
-  display: flex;
+#ypt-bookmark-panel[style*='display: block'],
+#ypt-queue-panel[style*='display: block'] {
+  display: flex !important;
 
-  flex-direction: column;
-
-  align-items: center;
-  justify-content: center;
-
-  gap: 5px;
-
-  min-height: 100px;
-
-  padding: 20px;
-
-  text-align: center;
-
-  color: rgba(255, 255, 255, 0.65);
-
-  font-size: 12px;
+  flex-direction: column !important;
 }
 
-.ypt-bookmark-empty-icon {
-  font-size: 25px;
-
-  margin-bottom: 3px;
-
-  opacity: 0.8;
-}
-
-.ypt-bookmark-empty small {
-  color: rgba(255, 255, 255, 0.4);
-
-  font-size: 10px;
-}
-
-/*  QUEUE BUTTON */
-
-.ypt-queue-button {
-  font-size: 14px !important;
-}
-
-/* QUEUE PANEL */
-
-.ypt-queue-panel {
-  position: fixed;
-
-  right: 20px;
-  bottom: 80px;
-
-  width: 390px;
-  max-width: calc(100vw - 40px);
-
-  max-height: 70vh;
-
-  display: none;
-  flex-direction: column;
-
-  background: rgba(15, 15, 15, 0.98);
-
-  color: #fff;
-
-  border: 1px solid rgba(255, 255, 255, 0.15);
-
-  border-radius: 12px;
-
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-
-  z-index: 999999;
-
-  overflow: hidden;
-
-  font-family: Arial, Helvetica, sans-serif;
-
-  box-sizing: border-box;
-}
-
-/*  QUEUE HEADER */
-
-.ypt-queue-header {
-  display: flex;
-
-  align-items: center;
-  justify-content: space-between;
-
-  padding: 14px 16px;
-
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.ypt-queue-title {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.ypt-queue-close {
-  width: 32px;
-  height: 32px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 0;
-
-  border: none;
-  border-radius: 6px;
-
-  background: transparent;
-
-  color: #fff;
-
-  font-size: 20px;
-
-  cursor: pointer;
-}
-
-.ypt-queue-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-/* QUEUE ACTIONS */
-
-.ypt-queue-actions {
-  display: flex;
-
-  gap: 8px;
-
-  padding: 12px;
-}
-
-.ypt-add-queue-main,
-.ypt-clear-queue {
-  border: none;
-
-  border-radius: 7px;
-
-  padding: 9px 12px;
-
-  cursor: pointer;
-
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.ypt-add-queue-main {
-  flex: 1;
-
-  background: #fff;
-
-  color: #111;
-}
-
-.ypt-add-queue-main:hover {
-  background: #e5e5e5;
-}
-
-.ypt-clear-queue {
-  background: #272727;
-
-  color: #fff;
-}
-
-.ypt-clear-queue:hover {
-  background: #3a3a3a;
-}
-
-/*  QUEUE LIST */
-
-.ypt-queue-list {
-  display: flex;
-
-  flex-direction: column;
-
-  overflow-y: auto;
-
-  max-height: 50vh;
-}
-
-.ypt-queue-empty {
-  padding: 30px 20px;
-
-  text-align: center;
-
-  color: rgba(255, 255, 255, 0.55);
-
-  font-size: 13px;
-}
-
-/* QUEUE ITEM */
-
-/* QUEUE ITEM */
-
-.ypt-queue-item {
-  display: flex;
-
-  flex-direction: row;
-
-  align-items: center;
-
-  gap: 10px;
-
-  padding: 10px 12px;
-
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-
-  order: initial !important;
-}
-
-.ypt-queue-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-/* POSITION */
-
-.ypt-queue-position {
-  width: 24px;
-
-  flex-shrink: 0;
-
-  text-align: center;
-
-  color: rgba(255, 255, 255, 0.5);
-
-  font-size: 12px;
-}
-
-/*  QUEUE INFO */
-
-.ypt-queue-item-info {
-  flex: 1;
-
-  min-width: 0;
-}
-
-.ypt-queue-item-title {
-  overflow: hidden;
-
-  display: -webkit-box;
-
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-
-  color: #fff;
-
-  font-size: 13px;
-
-  line-height: 1.35;
-}
-
-.ypt-queue-item-id {
-  margin-top: 3px;
-
-  color: rgba(255, 255, 255, 0.4);
-
-  font-size: 10px;
-}
-
-/*  QUEUE ITEM ACTIONS */
-
-.ypt-queue-item-actions {
-  display: flex;
-
-  align-items: center;
-
-  gap: 3px;
-
-  flex-shrink: 0;
-}
-
-.ypt-queue-item-actions button {
-  width: 28px;
-  height: 28px;
-
-  flex: 0 0 28px;
-
-  padding: 0;
-
-  border: none;
-
-  border-radius: 5px;
-
-  background: transparent;
-
-  color: #fff;
-
-  cursor: pointer;
-
-  font-size: 12px;
-}
-
-.ypt-queue-item-actions button:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.ypt-queue-item-actions button:disabled {
-  opacity: 0.25;
-
-  cursor: not-allowed;
-}
-
-/*  MOBILE */
+/* ============================================================
+   MOBILE
+   ============================================================ */
 
 @media (max-width: 700px) {
   .ypt-control-bar {
@@ -909,45 +1226,60 @@
     font-size: 11px !important;
   }
 
+  .ypt-more-menu {
+    right: 0 !important;
+
+    bottom: 44px !important;
+
+    width: 190px !important;
+  }
+
+  #ypt-bookmark-panel,
   .ypt-bookmark-panel {
-    right: 8px;
+    right: 8px !important;
 
-    bottom: 88px;
+    bottom: 75px !important;
 
-    width: 300px;
+    width: 300px !important;
 
-    max-width: calc(100% - 16px);
+    max-width: calc(100vw - 16px) !important;
 
-    max-height: 360px;
+    max-height: 360px !important;
   }
 
-  .ypt-bookmark-list {
-    max-height: 270px;
+  #ypt-bookmark-panel .ypt-bookmark-list {
+    max-height: 270px !important;
   }
 
+  #ypt-queue-panel,
   .ypt-queue-panel {
-    right: 10px;
+    right: 10px !important;
 
-    bottom: 70px;
+    bottom: 70px !important;
 
-    width: calc(100vw - 20px);
+    width: calc(100vw - 20px) !important;
 
-    max-width: none;
+    max-width: none !important;
   }
 
-  .ypt-queue-item-actions {
-    gap: 1px;
+  #ypt-queue-panel .ypt-queue-actions {
+    gap: 3px !important;
   }
 
-  .ypt-queue-item-actions button {
-    width: 26px;
-    height: 26px;
+  #ypt-queue-panel .ypt-queue-actions button {
+    width: 27px !important;
 
-    flex-basis: 26px;
+    min-width: 27px !important;
+
+    height: 27px !important;
+
+    min-height: 27px !important;
   }
 }
 
-/*  COMPACT + MOBILE */
+/* ============================================================
+   COMPACT + MOBILE
+   ============================================================ */
 
 @media (max-width: 700px) {
   .ypt-control-bar.ypt-compact-controls {
@@ -979,18 +1311,42 @@
 
     line-height: 23px !important;
   }
+
+  .ypt-control-bar.ypt-compact-controls .ypt-more-menu {
+    bottom: 42px !important;
+  }
 }
 
-/* VERY SMALL SCREENS */
+/* ============================================================
+   VERY SMALL SCREENS
+   ============================================================ */
 
 @media (max-width: 450px) {
+  #ypt-bookmark-panel,
   .ypt-bookmark-panel {
-    left: 8px;
+    left: 8px !important;
 
-    right: 8px;
+    right: 8px !important;
 
-    width: auto;
+    width: auto !important;
 
-    max-width: none;
+    max-width: none !important;
+  }
+
+  #ypt-queue-panel,
+  .ypt-queue-panel {
+    left: 8px !important;
+
+    right: 8px !important;
+
+    width: auto !important;
+
+    max-width: none !important;
+  }
+
+  .ypt-more-menu {
+    right: -4px !important;
+
+    width: 180px !important;
   }
 }

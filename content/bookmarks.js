@@ -7,7 +7,10 @@
   let currentVideo = null;
   let currentVideoId = null;
 
-  // LOGGER HELPERS
+  // =================================
+  // LOGGER
+  // =================================
+
   function bookmarkLog(...args) {
     window.youtubePowerToolsLogger?.log(...args);
   }
@@ -20,23 +23,22 @@
     window.youtubePowerToolsLogger?.error(...args);
   }
 
-  // VIDEO DETECTION
+  // =================================
+  // VIDEO ID
+  // =================================
 
   function getVideoId() {
     try {
       const url = new URL(window.location.href);
 
-      // Normal YouTube video
       if (url.pathname === '/watch') {
         return url.searchParams.get('v');
       }
 
-      // YouTube Shorts
       if (url.pathname.startsWith('/shorts/')) {
         return url.pathname.split('/shorts/')[1]?.split('/')[0] || null;
       }
 
-      // YouTube Live
       if (url.pathname.startsWith('/live/')) {
         return url.pathname.split('/live/')[1]?.split('/')[0] || null;
       }
@@ -44,9 +46,14 @@
       return null;
     } catch (error) {
       bookmarkError('[YPT Bookmarks] getVideoId error:', error);
+
       return null;
     }
   }
+
+  // =================================
+  // VIDEO
+  // =================================
 
   function findVideo() {
     return (
@@ -69,12 +76,20 @@
     };
   }
 
+  // =================================
   // STORAGE
+  // =================================
 
   async function getBookmarks() {
-    const result = await chrome.storage.local.get(STORAGE_KEY);
+    try {
+      const result = await chrome.storage.local.get(STORAGE_KEY);
 
-    return Array.isArray(result[STORAGE_KEY]) ? result[STORAGE_KEY] : [];
+      return Array.isArray(result[STORAGE_KEY]) ? result[STORAGE_KEY] : [];
+    } catch (error) {
+      bookmarkError('[YPT Bookmarks] Failed to load:', error);
+
+      return [];
+    }
   }
 
   async function saveBookmarks(bookmarks) {
@@ -83,7 +98,9 @@
     });
   }
 
+  // =================================
   // FORMAT TIME
+  // =================================
 
   function formatTime(seconds) {
     if (!Number.isFinite(seconds)) {
@@ -93,20 +110,23 @@
     seconds = Math.max(0, Math.floor(seconds));
 
     const hours = Math.floor(seconds / 3600);
+
     const minutes = Math.floor((seconds % 3600) / 60);
+
     const secs = seconds % 60;
 
     if (hours > 0) {
-      return `${hours}:${String(minutes).padStart(
-        2,
-        '0',
-      )}:${String(secs).padStart(2, '0')}`;
+      return `${hours}:${String(minutes).padStart(2, '0')}:${String(
+        secs,
+      ).padStart(2, '0')}`;
     }
 
     return `${minutes}:${String(secs).padStart(2, '0')}`;
   }
 
+  // =================================
   // VIDEO TITLE
+  // =================================
 
   function getVideoTitle() {
     const heading =
@@ -123,47 +143,73 @@
     );
   }
 
+  // =================================
   // ADD BOOKMARK
+  // =================================
 
   async function addBookmark(options = {}) {
-    detectVideo();
+    try {
+      detectVideo();
 
-    if (!currentVideo || !currentVideoId) {
-      bookmarkWarn('[YPT Bookmarks] No YouTube video detected.');
+      if (!currentVideo || !currentVideoId) {
+        bookmarkWarn('[YPT Bookmarks] No YouTube video detected.');
+
+        return null;
+      }
+
+      const time = Number.isFinite(options.time)
+        ? options.time
+        : currentVideo.currentTime || 0;
+
+      const bookmarks = await getBookmarks();
+
+      const bookmark = {
+        id: crypto.randomUUID(),
+
+        videoId: currentVideoId,
+
+        title: getVideoTitle(),
+
+        time,
+
+        duration: Number.isFinite(currentVideo.duration)
+          ? currentVideo.duration
+          : 0,
+
+        url: `https://www.youtube.com/watch?v=${encodeURIComponent(
+          currentVideoId,
+        )}`,
+
+        createdAt: Date.now(),
+      };
+
+      bookmarks.unshift(bookmark);
+
+      const limitedBookmarks = bookmarks.slice(0, MAX_BOOKMARKS);
+
+      await saveBookmarks(limitedBookmarks);
+
+      bookmarkLog('[YPT Bookmarks] Bookmark added:', bookmark);
+
+      window.dispatchEvent(
+        new CustomEvent('ypt-bookmarks-updated', {
+          detail: {
+            bookmarks: [...limitedBookmarks],
+          },
+        }),
+      );
+
+      return bookmark;
+    } catch (error) {
+      bookmarkError('[YPT Bookmarks] Failed to add bookmark:', error);
 
       return null;
     }
-
-    const time = Number.isFinite(options.time)
-      ? options.time
-      : currentVideo.currentTime || 0;
-
-    const bookmarks = await getBookmarks();
-
-    const bookmark = {
-      id: crypto.randomUUID(),
-      videoId: currentVideoId,
-      title: getVideoTitle(),
-      time,
-      duration: Number.isFinite(currentVideo.duration)
-        ? currentVideo.duration
-        : 0,
-      url: `https://www.youtube.com/watch?v=${currentVideoId}`,
-      createdAt: Date.now(),
-    };
-
-    bookmarks.unshift(bookmark);
-
-    const limitedBookmarks = bookmarks.slice(0, MAX_BOOKMARKS);
-
-    await saveBookmarks(limitedBookmarks);
-
-    bookmarkLog('[YPT Bookmarks] Bookmark added:', bookmark);
-
-    return bookmark;
   }
 
-  // REMOVE BOOKMARK
+  // =================================
+  // REMOVE
+  // =================================
 
   async function removeBookmark(id) {
     const bookmarks = await getBookmarks();
@@ -172,12 +218,22 @@
 
     await saveBookmarks(updated);
 
+    window.dispatchEvent(
+      new CustomEvent('ypt-bookmarks-updated', {
+        detail: {
+          bookmarks: [...updated],
+        },
+      }),
+    );
+
     bookmarkLog('[YPT Bookmarks] Bookmark removed:', id);
 
     return true;
   }
 
-  // REMOVE CURRENT VIDEO BOOKMARKS
+  // =================================
+  // REMOVE CURRENT VIDEO
+  // =================================
 
   async function removeCurrentVideoBookmarks() {
     detectVideo();
@@ -197,7 +253,9 @@
     return true;
   }
 
+  // =================================
   // CURRENT VIDEO BOOKMARKS
+  // =================================
 
   async function getCurrentVideoBookmarks() {
     detectVideo();
@@ -211,36 +269,40 @@
     return bookmarks.filter((bookmark) => bookmark.videoId === currentVideoId);
   }
 
-  // ALL BOOKMARKS
+  // =================================
+  // ALL
+  // =================================
 
   async function getAllBookmarks() {
-    return await getBookmarks();
+    return getBookmarks();
   }
 
-  // IS BOOKMARKED
+  // =================================
+  // CHECK
+  // =================================
 
   async function isBookmarked(videoId, time) {
     const bookmarks = await getBookmarks();
 
-    return bookmarks.some((bookmark) => {
-      return (
-        bookmark.videoId === videoId && Math.abs(bookmark.time - time) <= 2
-      );
-    });
+    return bookmarks.some(
+      (bookmark) =>
+        bookmark.videoId === videoId && Math.abs(bookmark.time - time) <= 2,
+    );
   }
 
-  // NAVIGATION DETECTION
+  // =================================
+  // NAVIGATION
+  // =================================
 
   function setupNavigationDetection() {
     const originalPushState = history.pushState;
+
     const originalReplaceState = history.replaceState;
 
     history.pushState = function (...args) {
       const result = originalPushState.apply(this, args);
 
-      setTimeout(() => {
-        detectVideo();
-      }, 500);
+      setTimeout(detectVideo, 500);
 
       return result;
     };
@@ -248,17 +310,13 @@
     history.replaceState = function (...args) {
       const result = originalReplaceState.apply(this, args);
 
-      setTimeout(() => {
-        detectVideo();
-      }, 500);
+      setTimeout(detectVideo, 500);
 
       return result;
     };
 
     window.addEventListener('popstate', () => {
-      setTimeout(() => {
-        detectVideo();
-      }, 500);
+      setTimeout(detectVideo, 500);
     });
 
     document.addEventListener('yt-navigate-finish', () => {
@@ -270,7 +328,9 @@
     });
   }
 
+  // =================================
   // GLOBAL API
+  // =================================
 
   if (
     !window.youtubePowerTools ||
@@ -285,37 +345,34 @@
     removeCurrentVideoBookmarks,
     getCurrentVideoBookmarks,
     getAllBookmarks,
+    getBookmarks,
     isBookmarked,
 
     getCurrentVideoId: () => {
       detectVideo();
+
       return currentVideoId;
     },
 
     getCurrentVideoTime: () => {
       detectVideo();
+
       return currentVideo?.currentTime || 0;
     },
 
     formatBookmarkTime: formatTime,
   });
 
+  // =================================
   // INITIALIZE
+  // =================================
 
   function initialize() {
     detectVideo();
+
     setupNavigationDetection();
 
     bookmarkLog('[YPT Bookmarks] Loaded');
-
-    bookmarkLog('[YPT Bookmarks] Initial detection:', {
-      url: window.location.href,
-      pathname: window.location.pathname,
-      videoId: currentVideoId,
-      video: currentVideo,
-      currentTime: currentVideo?.currentTime,
-      duration: currentVideo?.duration,
-    });
 
     setInterval(() => {
       detectVideo();
