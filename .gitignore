@@ -1,10 +1,18 @@
-# OS generated files
+# OS
 .DS_Store
 Thumbs.db
 
-# Private extension key
-*.pem
+# VS Code
+.vscode/
 
-# Local development / environment variables
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Environment files
 .env
-.env.local
+.env.*
+!.env.example

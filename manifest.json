@@ -4,6 +4,13 @@
   "version": "1.0.0",
   "description": "Powerful controls and productivity tools for YouTube.",
 
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
   "permissions": ["storage", "tabs"],
 
   "host_permissions": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
